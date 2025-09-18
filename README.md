@@ -1,8 +1,78 @@
-# React + Vite
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+![Logo](resources/assets/logo.png)
+<p align="center">
+  <img src="https://laravel.com/img/logomark.min.svg" width="100">
+</p>
 
-Currently, two official plugins are available:
+![Frontend](https://img.shields.io/badge/Frontend-React-blue?logo=react&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-v22.19.0-green?logo=node.js&logoColor=white)
+![NVM](https://img.shields.io/badge/NVM-0.39.7-orange?logo=gnu-bash&logoColor=white)
+![npm](https://img.shields.io/badge/npm-10.9.3-red?logo=npm&logoColor=white)
+![Ubuntu](https://img.shields.io/badge/Ubuntu-WSL2-important?logo=ubuntu&logoColor=white)
+![Git](https://img.shields.io/badge/Git-GitHub-black?logo=git&logoColor=white)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+
+# Nicaragua Cervecera Frontend
+ 
+
+
+Este es el **frontend** del proyecto de **automatización de atención al cliente** para el bar y restaurante **Nicaragua Cervecera**.  
+El sistema está diseñado para mejorar la experiencia de los clientes al facilitar la gestión de pedidos, la visualización del menú y la interacción con el personal de manera rápida y eficiente.
+
+
+###  Tecnologías principales
+- [React](https://react.dev/) + [Vite](https://vitejs.dev/) ⚡
+- [TailwindCSS](https://tailwindcss.com/) 🎨
+- [Axios](https://axios-http.com/) para comunicación con la API
+- [React Router](https://reactrouter.com/) para la navegación
+- [ESLint](https://eslint.org/) + [Prettier](https://prettier.io/) para buenas prácticas
+
+##  Pasos de instalación
+
+1.Clonar el repositorio:
+
+```bash
+   git clone https://github.com/tuusuario/nicaragua-cervecera-frontend.git
+   cd nicaragua-cervecera-frontend
+```
+2. Instalar dependencias
+```bash
+  npm install
+```
+3. Configurar variables de entorno
+Copiar el archivo .env.example y renombrarlo como .env
+
+Configurar la URL del backend/API en:
+```bash
+ VITE_API_URL=http://localhost:8000/api
+```
+4. Levantar el servidor local
+```bash
+npm run dev
+```
+5. Abrir en el navegador:
+```bash
+http://localhost:5173
+```
+
+# Funcionalidades principales del frontend
+
+📋 Visualización de menú interactivo con categorías y productos.
+
+🛒 Gestión de pedidos (añadir, modificar, eliminar ítems).
+
+👤 Autenticación de usuarios (login y registro con soporte de Sanctum).
+
+🔔 Notificaciones en tiempo real sobre el estado del pedido.
+
+📊 Panel de control básico para el personal (seguimiento de órdenes).
+
+# Ejemplo de uso básico / Flujo de navegación
+
+ 1. El cliente ingresa al sistema y visualiza el menú disponible.
+2. Selecciona los productos deseados y los añade al carrito.
+3. Confirma su pedido y lo envía al sistema.
+4. El frontend muestra el estado del pedido en tiempo real (ej. en preparación, listo).
+5. El cliente recibe notificación cuando el pedido está completado.
+
+
