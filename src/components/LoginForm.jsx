@@ -5,7 +5,7 @@ import { User, Lock, LogIn } from 'lucide-react';
 import Logo from './Logo';
 
 const LoginForm = ({ onLogin, isAuthenticated }) => {
-  const [credentials, setCredentials] = useState({ username: '', password: '' });
+  const [credentials, setCredentials] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
@@ -14,10 +14,10 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
     setError('');
     try {
       const response = await api.post('/login', {
-        username: credentials.username,
+        email: credentials.email,
         password: credentials.password,
       });
-      const { token, user } = response.data;
+      const { access_token: token, user } = response.data;
       localStorage.setItem('token', token);
       if (onLogin) onLogin(user);
       navigate('/admin');
@@ -51,29 +51,31 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           {error && (
-            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-              {error}
+            <div className="flex justify-center mb-2">
+              <span className="bg-red-500 text-white text-xs font-semibold px-4 py-2 rounded-full shadow">
+                No pudimos iniciar sesión. Por favor, revisa tus datos.
+              </span>
             </div>
           )}
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="username" className="sr-only">
-                Nombre de usuario
+              <label htmlFor="email" className="sr-only">
+                Correo electrónico
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <User className="h-5 w-5 text-custom-gray" />
                 </div>
                 <input
-                  id="username"
-                  name="username"
-                  type="text"
+                  id="email"
+                  name="email"
+                  type="email"
                   required
                   className="block w-full pl-10 pr-3 py-3 border border-gray-300 placeholder-custom-gray text-custom-black rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold focus:border-custom-gold"
-                  placeholder="Nombre de usuario"
-                  value={credentials.username}
-                  onChange={(e) => setCredentials({ ...credentials, username: e.target.value })}
+                  placeholder="Correo electrónico"
+                  value={credentials.email}
+                  onChange={(e) => setCredentials({ ...credentials, email: e.target.value })}
                 />
               </div>
             </div>
