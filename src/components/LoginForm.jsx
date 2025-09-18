@@ -1,0 +1,122 @@
+import { useState } from 'react';
+import api from '../services/axios';
+import { useNavigate } from 'react-router-dom';
+import { User, Lock, LogIn } from 'lucide-react';
+import Logo from './Logo';
+
+const LoginForm = ({ onLogin, isAuthenticated }) => {
+  const [credentials, setCredentials] = useState({ username: '', password: '' });
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const response = await api.post('/login', {
+        username: credentials.username,
+        password: credentials.password,
+      });
+      const { token, user } = response.data;
+      localStorage.setItem('token', token);
+      if (onLogin) onLogin(user);
+      navigate('/admin');
+    } catch (err) {
+      console.error(err);
+      setError('Credenciales inválidas o error de servidor.');
+    }
+  };
+
+  if (isAuthenticated) {
+    navigate('/admin');
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        <div>
+          <div className="flex justify-center">
+            <div className="rounded-full size-34 p-2.5 bg-custom-red flex items-center justify-center">
+              <Logo size={24} />
+            </div>
+          </div>
+          <h2 className="mt-6 text-center text-3xl font-extrabold text-custom-black">
+            Inicio de sesión
+          </h2>
+          <p className="mt-2 text-center text-sm text-custom-gray">
+            Inicia sesión para acceder al panel de administración
+          </p>
+        </div>
+
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          {error && (
+            <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+              {error}
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="username" className="sr-only">
+                Nombre de usuario
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <User className="h-5 w-5 text-custom-gray" />
+                </div>
+                <input
+                  id="username"
+                  name="username"
+                  type="text"
+                  required
+                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 placeholder-custom-gray text-custom-black rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold focus:border-custom-gold"
+                  placeholder="Nombre de usuario"
+                  value={credentials.username}
+                  onChange={(e) => setCredentials({ ...credentials, username: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="password" className="sr-only">
+                Contraseña
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Lock className="h-5 w-5 text-custom-gray" />
+                </div>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  required
+                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 placeholder-custom-gray text-custom-black rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold focus:border-custom-gold"
+                  placeholder="Contraseña"
+                  value={credentials.password}
+                  onChange={(e) => setCredentials({ ...credentials, password: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <button
+              type="submit"
+              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-custom-white bg-custom-red hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-custom-red transition-colors duration-200"
+            >
+              <span className="absolute left-0 inset-y-0 flex items-center pl-3">
+                <LogIn className="h-5 w-5 text-red-300 group-hover:text-red-200" />
+              </span>
+              Iniciar sesión
+            </button>
+          </div>
+
+          {/* Puedes eliminar este mensaje de demo si ya no es necesario */}
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default LoginForm;

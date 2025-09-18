@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-custom-gold: #d4a648;
+  --color-custom-black: #000000;
+  --color-custom-gold-light: #f6d77c;
+  --color-custom-red: #c4302b;
+  --color-custom-gray: #3a3a3a;
+  --color-custom-silver: #c0c0c0;
+  --color-custom-brown: #4d2d1a;
+  --color-custom-white: #ffffff;
+
+  --font-sans: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+}
