@@ -1,7 +1,6 @@
 
-![Logo](resources/assets/logo.png)
 <p align="center">
-   width="100">
+    <img src="resources/assets/logo.png" width="250" alt="Nicaragua Cervecera Logo">
 </p>
 
 ![Frontend](https://img.shields.io/badge/Frontend-React-blue?logo=react&logoColor=white)
