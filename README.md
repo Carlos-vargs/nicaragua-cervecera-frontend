@@ -1,7 +1,7 @@
 
 ![Logo](resources/assets/logo.png)
 <p align="center">
-  <img src="https://laravel.com/img/logomark.min.svg" width="100">
+   width="100">
 </p>
 
 ![Frontend](https://img.shields.io/badge/Frontend-React-blue?logo=react&logoColor=white)
