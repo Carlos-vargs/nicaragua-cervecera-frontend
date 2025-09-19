@@ -48,7 +48,7 @@ Copiar el archivo .env.example y renombrarlo como .env
 
 Configurar la URL del backend/API en:
 ```bash
- VITE_API_URL=http://localhost:8000/api
+ VITE_API_URL=http://nicaragua-cervecera-api.test/api/
 ```
 5. Levantar el servidor local
 ```bash
