@@ -3,11 +3,12 @@
     <img src="src/assets/logo.png" width="250" alt="Nicaragua Cervecera Logo">
 </p>
 
+<p align="center">
 <img src="https://img.shields.io/badge/node-21.1.0-339933?logo=node.js&logoColor=white" alt="Node.js">
   <img src="https://img.shields.io/badge/npm-10.2.0-CB3837?logo=npm&logoColor=white" alt="NPM">
   <img src="https://img.shields.io/badge/react-18.3.1-61DAFB?logo=react&logoColor=black" alt="React">
   <img src="https://img.shields.io/badge/tailwindcss-latest-06B6D4?logo=tailwindcss&logoColor=white" alt="TailwindCSS">
-
+</p>
 
 
 # Nicaragua Cervecera Frontend
