@@ -34,27 +34,35 @@ El sistema está diseñado para mejorar la experiencia de los clientes al facili
 ```bash
    git clone  https://github.com/Carlos-vargs/nicaragua-cervecera-frontend
 ```
-2.Nos ubicamos dentro del respositorio con el siguiente comando:
+2. (Opcional pero recomendado) Usar nvm para gestionar Node.js
+ Verifica que tienes nvm instalado: https://github.com/nvm-sh/nvm
+ Si lo tienes, ejecuta:
+```bash
+  nvm use
+```
+ Esto cargará automáticamente la versión de Node definida en el archivo .nvmrc del proyecto.
+ 
+3.Nos ubicamos dentro del respositorio con el siguiente comando:
 ```bash
    cd nicaragua-cervecera-frontend
 ```
 
-3. Instalar dependencias
+4. Instalar dependencias
 ```bash
   npm install
 ```
-4. Configurar variables de entorno
+5. Configurar variables de entorno
 Copiar el archivo .env.example y renombrarlo como .env
 
 Configurar la URL del backend/API en:
 ```bash
  VITE_API_URL=http://nicaragua-cervecera-api.test/api/
 ```
-5. Levantar el servidor local
+6. Levantar el servidor local
 ```bash
 npm run dev
 ```
-6. Abrir en el navegador:
+7. Abrir en el navegador:
 ```bash
 http://localhost:5173
 ```
