@@ -3,12 +3,10 @@
     <img src="src/assets/logo.png" width="250" alt="Nicaragua Cervecera Logo">
 </p>
 
-![Frontend](https://img.shields.io/badge/Frontend-React-blue?logo=react&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-v22.19.0-green?logo=node.js&logoColor=white)
-![NVM](https://img.shields.io/badge/NVM-0.39.7-orange?logo=gnu-bash&logoColor=white)
-![npm](https://img.shields.io/badge/npm-10.9.3-red?logo=npm&logoColor=white)
-![Ubuntu](https://img.shields.io/badge/Ubuntu-WSL2-important?logo=ubuntu&logoColor=white)
-![Git](https://img.shields.io/badge/Git-GitHub-black?logo=git&logoColor=white)
+<img src="https://img.shields.io/badge/node-21.1.0-339933?logo=node.js&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/npm-10.2.0-CB3837?logo=npm&logoColor=white" alt="NPM">
+  <img src="https://img.shields.io/badge/react-18.3.1-61DAFB?logo=react&logoColor=black" alt="React">
+  <img src="https://img.shields.io/badge/tailwindcss-latest-06B6D4?logo=tailwindcss&logoColor=white" alt="TailwindCSS">
 
 
 
@@ -41,7 +39,7 @@ El sistema está diseñado para mejorar la experiencia de los clientes al facili
   nvm use
 ```
  Esto cargará automáticamente la versión de Node definida en el archivo .nvmrc del proyecto.
- 
+
 3.Nos ubicamos dentro del respositorio con el siguiente comando:
 ```bash
    cd nicaragua-cervecera-frontend
