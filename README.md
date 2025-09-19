@@ -32,25 +32,29 @@ El sistema está diseñado para mejorar la experiencia de los clientes al facili
 1.Clonar el repositorio:
 
 ```bash
-   git clone https://github.com/tuusuario/nicaragua-cervecera-frontend.git
+   git clone  https://github.com/Carlos-vargs/nicaragua-cervecera-frontend
+```
+2.Nos ubicamos dentro del respositorio con el siguiente comando:
+```bash
    cd nicaragua-cervecera-frontend
 ```
-2. Instalar dependencias
+
+3. Instalar dependencias
 ```bash
   npm install
 ```
-3. Configurar variables de entorno
+4. Configurar variables de entorno
 Copiar el archivo .env.example y renombrarlo como .env
 
 Configurar la URL del backend/API en:
 ```bash
  VITE_API_URL=http://localhost:8000/api
 ```
-4. Levantar el servidor local
+5. Levantar el servidor local
 ```bash
 npm run dev
 ```
-5. Abrir en el navegador:
+6. Abrir en el navegador:
 ```bash
 http://localhost:5173
 ```
