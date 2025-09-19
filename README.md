@@ -2,14 +2,14 @@
 <p align="center">
     <img src="src/assets/logo.png" width="250" alt="Nicaragua Cervecera Logo">
 </p>
-<p align="center">
+
 ![Frontend](https://img.shields.io/badge/Frontend-React-blue?logo=react&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-v22.19.0-green?logo=node.js&logoColor=white)
 ![NVM](https://img.shields.io/badge/NVM-0.39.7-orange?logo=gnu-bash&logoColor=white)
 ![npm](https://img.shields.io/badge/npm-10.9.3-red?logo=npm&logoColor=white)
 ![Ubuntu](https://img.shields.io/badge/Ubuntu-WSL2-important?logo=ubuntu&logoColor=white)
 ![Git](https://img.shields.io/badge/Git-GitHub-black?logo=git&logoColor=white)
-</p>
+
 
 
 # Nicaragua Cervecera Frontend
