@@ -28,7 +28,7 @@ El sistema está diseñado para mejorar la experiencia de los clientes al facili
 
 ##  Pasos de instalación
 
-1.Clonar el repositorio:
+1. Clonar el repositorio:
 
 ```bash
    git clone  https://github.com/Carlos-vargs/nicaragua-cervecera-frontend
