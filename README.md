@@ -41,7 +41,7 @@ El sistema está diseñado para mejorar la experiencia de los clientes al facili
 ```
  Esto cargará automáticamente la versión de Node definida en el archivo .nvmrc del proyecto.
 
-3.Nos ubicamos dentro del respositorio con el siguiente comando:
+3. Nos ubicamos dentro del repositorio con el siguiente comando:
 ```bash
    cd nicaragua-cervecera-frontend
 ```
