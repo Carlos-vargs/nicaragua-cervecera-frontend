@@ -31,7 +31,7 @@ El sistema está diseñado para mejorar la experiencia de los clientes al facili
 1. Clonar el repositorio:
 
 ```bash
-   git clone  https://github.com/Carlos-vargs/nicaragua-cervecera-frontend
+   git clone https://github.com/Carlos-vargs/nicaragua-cervecera-frontend
 ```
 2. (Opcional pero recomendado) Usar nvm para gestionar Node.js
  Verifica que tienes nvm instalado: https://github.com/nvm-sh/nvm
