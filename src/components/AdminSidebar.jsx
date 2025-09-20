@@ -66,7 +66,7 @@ const AdminSidebar = ({ onLogout }) => {
           className="w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-custom-red hover:bg-red-50 hover:text-red-600 transition-colors"
         >
           <LogOut className="w-5 h-5" />
-          <span className="font-medium">Logout</span>
+          <span className="font-medium">Cerrar sesión</span>
         </button>
       </div>
     </aside>

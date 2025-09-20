@@ -14,22 +14,20 @@ const AdminDashboard = () => {
   const location = useLocation();
 
   const handleLogout = () => {
-    navigate('/');
+    localStorage.removeItem('token');
+    navigate('/login');
+    window.location.reload();
   };
 
   return (
     <div className="flex h-screen bg-gray-50">
       <AdminSidebar onLogout={handleLogout} />
-      
+
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="bg-custom-white shadow-sm border-b border-gray-200">
           <div className="px-6 py-4">
-            <h1 className="text-2xl font-bold text-custom-black">
-              Admin Dashboard
-            </h1>
-            <p className="text-custom-gray">
-              Manage your restaurant system
-            </p>
+            <h1 className="text-2xl font-bold text-custom-black">Admin Dashboard</h1>
+            <p className="text-custom-gray">Manage your restaurant system</p>
           </div>
         </header>
 
