@@ -1,65 +1,137 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { format, parseISO } from 'date-fns';
 import { Plus, Edit2, Trash2, Search, Shield } from 'lucide-react';
+import axiosClient from '../../services/axios';
+import { useDebounce } from 'use-debounce';
+import Avatar from '../Avatar';
+
+const UsersTable = ({ users = [], loading, error }) => {
+  if (loading) {
+    return <div className="p-6 text-center">Cargando usuarios...</div>;
+  }
+  if (error) {
+    return <div className="p-6 text-center text-red-500">{error}</div>;
+  }
+  const getRoleColor = (badgeColor = 'gray') => {
+    return `bg-${badgeColor}-100 text-${badgeColor}-800`;
+  };
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full">
+        <thead className="bg-gray-50">
+          <tr>
+            <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
+              Usuario
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
+              Rol
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
+              Estado
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
+              Creado
+            </th>
+            <th className="px-6 py-3 text-right text-xs font-medium text-custom-gray uppercase tracking-wider">
+              Acciones
+            </th>
+          </tr>
+        </thead>
+        <tbody className="bg-custom-white divide-y divide-gray-200">
+          {users.length === 0 ? (
+            <tr>
+              <td colSpan={5} className="px-6 py-8 text-center text-custom-gray">
+                <span className="text-lg">
+                  Upss!... no encontramos ningún registro con lo que buscabas.
+                </span>
+              </td>
+            </tr>
+          ) : (
+            users.map((user) => (
+              <tr key={user.id} className="hover:bg-gray-50">
+                <td className="px-6 py-4">
+                  <div className="flex items-center">
+                    <Avatar name={user.name} size={40} />
+                    <div className="ml-4">
+                      <div className="text-sm font-medium text-custom-black">{user.name}</div>
+                      <div className="text-sm text-custom-gray">{user.email}</div>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-6 py-4">
+                  <span
+                    className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getRoleColor(user.roles[0]?.color_badge)} `}
+                  >
+                    <Shield className="w-3 h-3 mr-1" />
+                    {user.roles.map((r) => r.name).join(', ')}
+                  </span>
+                </td>
+                <td className="px-6 py-4">
+                  <span
+                    className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+                      user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}
+                  >
+                    {user.is_active ? 'Activo' : 'Inactivo'}
+                  </span>
+                </td>
+                <td className="px-6 py-4 text-sm text-custom-gray">
+                  {user.created_at ? format(parseISO(user.created_at), 'dd/MM/yyyy') : ''}
+                </td>
+                <td className="px-6 py-4 text-right text-sm font-medium">
+                  <button className="text-custom-gold hover:text-custom-brown mr-4 transition-colors">
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button className="text-custom-red hover:text-red-600 transition-colors">
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+};
 
 const UsersManager = () => {
-  const [users, setUsers] = useState([
-    {
-      id: 1,
-      name: 'John Doe',
-      email: 'john@example.com',
-      role: 'customer',
-      status: 'active',
-      createdAt: '2024-01-15'
-    },
-    {
-      id: 2,
-      name: 'Jane Smith',
-      email: 'jane@example.com',
-      role: 'admin',
-      status: 'active',
-      createdAt: '2024-01-10'
-    },
-    {
-      id: 3,
-      name: 'Bob Johnson',
-      email: 'bob@example.com',
-      role: 'manager',
-      status: 'inactive',
-      createdAt: '2024-01-20'
-    }
-  ]);
-
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm] = useDebounce(searchTerm, 500);
 
-  const filteredUsers = users.filter(user =>
-    user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.role.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
-  const getRoleColor = (role) => {
-    switch (role) {
-      case 'admin':
-        return 'bg-red-100 text-red-800';
-      case 'manager':
-        return 'bg-blue-100 text-blue-800';
-      case 'customer':
-        return 'bg-green-100 text-green-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
+  useEffect(() => {
+    const getUsers = async () => {
+      try {
+        setLoading(true);
+        const params = debouncedSearchTerm ? { search: debouncedSearchTerm } : {};
+        const {
+          data: { data: payload },
+        } = await axiosClient.get('/users', { params });
+        setUsers(payload || []);
+        setError(null);
+      } catch (err) {
+        console.error(err);
+        setError('Error fetching users');
+      } finally {
+        setLoading(false);
+      }
+    };
+    getUsers();
+  }, [debouncedSearchTerm]);
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold text-custom-black">Users Management</h2>
-          <p className="text-custom-gray">Manage system users and their roles</p>
+          <h2 className="text-3xl font-bold text-custom-black">Gestión de Usuarios</h2>
+          <p className="text-custom-gray">Gestiona los usuarios del sistema y sus roles</p>
         </div>
         <button className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors">
           <Plus className="w-4 h-4" />
-          <span>Add User</span>
+          <span>Añadir Usuario</span>
         </button>
       </div>
 
@@ -69,80 +141,14 @@ const UsersManager = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-custom-gray w-5 h-5" />
             <input
               type="text"
-              placeholder="Search users..."
+              placeholder="Buscar usuarios..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
             />
           </div>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  User
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Role
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Created
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-custom-white divide-y divide-gray-200">
-              {filteredUsers.map((user) => (
-                <tr key={user.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center">
-                      <div className="w-10 h-10 bg-custom-gold rounded-full flex items-center justify-center">
-                        <span className="text-custom-brown font-semibold text-sm">
-                          {user.name.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-custom-black">{user.name}</div>
-                        <div className="text-sm text-custom-gray">{user.email}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getRoleColor(user.role)}`}>
-                      <Shield className="w-3 h-3 mr-1" />
-                      {user.role}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                      user.status === 'active' 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'
-                    }`}>
-                      {user.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-custom-gray">{user.createdAt}</td>
-                  <td className="px-6 py-4 text-right text-sm font-medium">
-                    <button className="text-custom-gold hover:text-custom-brown mr-4 transition-colors">
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button className="text-custom-red hover:text-red-600 transition-colors">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <UsersTable users={users} loading={loading} error={error} />
       </div>
     </div>
   );
