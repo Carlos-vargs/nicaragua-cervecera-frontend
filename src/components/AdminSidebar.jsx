@@ -27,7 +27,7 @@ const AdminSidebar = ({ onLogout }) => {
             <h2 className="text-xl font-bold text-custom-black">
               {user?.name || 'Usuario Anónimo'}
             </h2>
-            <p className="text-custom-gray text-sm">{user?.roles?.join(', ') || 'Sin rol'}</p>
+            <p className="text-custom-gray text-sm">{user?.roles?.map(r => r.name).join(', ') || 'Sin rol'}</p>
           </div>
         </div>
       </div>
