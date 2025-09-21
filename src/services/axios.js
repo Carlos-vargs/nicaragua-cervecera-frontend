@@ -1,4 +1,5 @@
 import axios from 'axios';
+import AuthService from './auth';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
@@ -7,10 +8,13 @@ const api = axios.create({
 // Interceptor para agregar el token a cada request
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`;
+    const token = AuthService.getToken();
+    const tokenType = AuthService.getTokenType();
+
+    if (token && tokenType) {
+      config.headers['Authorization'] = `${tokenType} ${token}`;
     }
+
     return config;
   },
   (error) => Promise.reject(error)
