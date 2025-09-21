@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AuthService from '../services/auth';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import ProductsManager from './admin/ProductsManager';
@@ -11,10 +12,9 @@ import AdminOverview from './admin/AdminOverview';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    AuthService.clearAuthData();
     navigate('/login');
     window.location.reload();
   };
@@ -26,8 +26,8 @@ const AdminDashboard = () => {
       <div className="flex-1 flex flex-col overflow-hidden">
         <header className="bg-custom-white shadow-sm border-b border-gray-200">
           <div className="px-6 py-4">
-            <h1 className="text-2xl font-bold text-custom-black">Admin Dashboard</h1>
-            <p className="text-custom-gray">Manage your restaurant system</p>
+            <h1 className="text-2xl font-bold text-custom-black">Panel de Administración</h1>
+            <p className="text-custom-gray">Administra tu sistema de restaurante</p>
           </div>
         </header>
 

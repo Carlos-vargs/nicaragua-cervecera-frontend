@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import api from '../services/axios';
+import AuthService from '../services/auth';
 import { useNavigate } from 'react-router-dom';
 import { User, Lock, LogIn } from 'lucide-react';
 import Logo from './Logo';
@@ -17,9 +18,10 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
         email: credentials.email,
         password: credentials.password,
       });
-      const { access_token: token, user } = response.data;
-      localStorage.setItem('token', token);
-      if (onLogin) onLogin(user);
+      AuthService.saveAuthData(response.data);
+
+      if (onLogin) onLogin(response.data.user);
+
       navigate('/admin');
     } catch (err) {
       console.error(err);
@@ -27,8 +29,14 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
     }
   };
 
+  // Redirect if already authenticated, but do it in an effect to avoid setState in render
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/admin');
+    }
+  }, [isAuthenticated, navigate]);
+
   if (isAuthenticated) {
-    navigate('/admin');
     return null;
   }
 

@@ -4,10 +4,11 @@ import MainLayout from './components/MainLayout';
 import AdminDashboard from './components/AdminDashboard';
 import LoginForm from './components/LoginForm';
 import './App.css';
+import AuthService from './services/auth';
 
 function App() {
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
-    return !!localStorage.getItem('token');
+    return AuthService.isAuthenticated();
   });
 
   return (

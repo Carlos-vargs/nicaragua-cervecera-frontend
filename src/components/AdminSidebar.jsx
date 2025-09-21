@@ -1,39 +1,33 @@
-import { 
-  Home, 
-  Package, 
-  Users, 
-  ShoppingCart, 
-  Table, 
-  FileText, 
-  Image, 
-  LogOut 
-} from 'lucide-react';
+import { Home, Package, Users, ShoppingCart, Table, FileText, Image, LogOut } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import AuthService from '../services/auth';
+import Avatar from './Avatar';
 
 const AdminSidebar = ({ onLogout }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const user = AuthService.getUser();
 
   const menuItems = [
-    { path: '/admin', label: 'Overview', icon: Home },
-    { path: '/admin/products', label: 'Products', icon: Package },
-    { path: '/admin/users', label: 'Users', icon: Users },
-    { path: '/admin/orders', label: 'Orders', icon: ShoppingCart },
-    { path: '/admin/tables', label: 'Tables', icon: Table },
-    { path: '/admin/invoices', label: 'Invoices', icon: FileText },
-    { path: '/admin/images', label: 'Images', icon: Image },
+    { path: '/admin', label: 'Inicio', icon: Home },
+    { path: '/admin/products', label: 'Productos', icon: Package },
+    { path: '/admin/users', label: 'Usuarios', icon: Users },
+    { path: '/admin/orders', label: 'Ordenes', icon: ShoppingCart },
+    { path: '/admin/tables', label: 'Mesas', icon: Table },
+    { path: '/admin/invoices', label: 'Facturas', icon: FileText },
+    { path: '/admin/images', label: 'Imágenes', icon: Image },
   ];
 
   return (
     <aside className="w-64 bg-custom-white border-r border-gray-200">
       <div className="p-6 border-b border-gray-200">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-custom-red rounded-full flex items-center justify-center">
-            <span className="text-custom-white font-bold text-lg">U</span>
-          </div>
+          <Avatar name={user?.name} size={40} />
           <div>
-            <h2 className="text-xl font-bold text-custom-black">Admin Panel</h2>
-            <p className="text-custom-gray text-sm">Restaurant Management</p>
+            <h2 className="text-xl font-bold text-custom-black">
+              {user?.name || 'Usuario Anónimo'}
+            </h2>
+            <p className="text-custom-gray text-sm">{user?.roles?.join(', ') || 'Sin rol'}</p>
           </div>
         </div>
       </div>
@@ -42,14 +36,14 @@ const AdminSidebar = ({ onLogout }) => {
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
-          
+
           return (
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
               className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
-                isActive 
-                  ? 'bg-custom-gold text-custom-brown' 
+                isActive
+                  ? 'bg-custom-gold text-custom-brown'
                   : 'text-custom-gray hover:bg-gray-100 hover:text-custom-black'
               }`}
             >
