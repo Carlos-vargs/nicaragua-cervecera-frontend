@@ -41,7 +41,7 @@ const AuthService = {
   isAdmin: () => {
     const user = AuthService.getUser();
 
-    return user?.roles?.includes('Administrador');
+    return Array.isArray(user?.roles) && user.roles.some((r) => r.name === 'Administrador');
   },
 
   // Verifica si el usuario tiene un permiso específico
