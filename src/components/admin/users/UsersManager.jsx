@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'react-toastify';
 import { format, parseISO } from 'date-fns';
 import { Plus, Edit2, Trash2, Search, Shield } from 'lucide-react';
 import axiosClient from '../../../services/axios';
@@ -162,15 +163,21 @@ const UsersManager = () => {
     // Aquí lógica para guardar cambios
     handleCloseEdit();
   };
+
   const handleDeleteUser = async () => {
-    try {
-      await axiosClient.delete(`/users/${selectedUser.id}`);
-      await getUsers();
-    } catch (error) {
-      console.error('Error deleting user:', error);
-    } finally {
-      handleCloseDelete();
-    }
+    if (!selectedUser) return;
+    await toast.promise(
+      (async () => {
+        await axiosClient.delete(`/users/${selectedUser.id}`);
+        await getUsers();
+      })(),
+      {
+        pending: 'Eliminando usuario...',
+        success: 'Usuario eliminado correctamente',
+        error: 'Error eliminando usuario',
+      }
+    );
+    handleCloseDelete();
   };
 
   return (
