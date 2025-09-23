@@ -5,6 +5,8 @@ import AdminDashboard from './components/AdminDashboard';
 import LoginForm from './components/LoginForm';
 import './App.css';
 import AuthService from './services/auth';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 function App() {
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
@@ -36,6 +38,7 @@ function App() {
             }
           />
         </Routes>
+        <ToastContainer />
       </div>
     </Router>
   );
