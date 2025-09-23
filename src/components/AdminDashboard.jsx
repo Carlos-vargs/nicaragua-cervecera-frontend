@@ -2,13 +2,13 @@ import { useState } from 'react';
 import AuthService from '../services/auth';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
-import ProductsManager from './admin/ProductsManager';
-import UsersManager from './admin/UsersManager';
-import OrdersManager from './admin/OrdersManager';
-import TablesManager from './admin/TablesManager';
-import InvoicesManager from './admin/InvoicesManager';
-import ImagesManager from './admin/ImagesManager';
-import AdminOverview from './admin/AdminOverview';
+import ProductsManager from './admin/products/ProductsManager';
+import UsersManager from './admin/users/UsersManager';
+import OrdersManager from './admin/orders/OrdersManager';
+import TablesManager from './admin/tables/TablesManager';
+import InvoicesManager from './admin/invoices/InvoicesManager';
+import ImagesManager from './admin/files/ImagesManager';
+import AdminOverview from './admin/dashboard/AdminOverview';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();

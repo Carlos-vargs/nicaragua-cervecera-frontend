@@ -1,11 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { format, parseISO } from 'date-fns';
 import { Plus, Edit2, Trash2, Search, Shield } from 'lucide-react';
-import axiosClient from '../../services/axios';
+import axiosClient from '../../../services/axios';
 import { useDebounce } from 'use-debounce';
-import Avatar from '../Avatar';
+import Avatar from '../../Avatar';
 
-const UsersTable = ({ users = [], loading, error }) => {
+import EditUserModal from './EditUserModal';
+import DeleteUserModal from './DeleteUserModal';
+
+const UsersTable = ({ users = [], loading, error, onEdit, onDelete }) => {
   if (loading) {
     return <div className="p-6 text-center">Cargando usuarios...</div>;
   }
@@ -68,9 +71,7 @@ const UsersTable = ({ users = [], loading, error }) => {
                 </td>
                 <td className="px-6 py-4">
                   <span
-                    className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                      user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                    }`}
+                    className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}
                   >
                     {user.is_active ? 'Activo' : 'Inactivo'}
                   </span>
@@ -79,10 +80,16 @@ const UsersTable = ({ users = [], loading, error }) => {
                   {user.created_at ? format(parseISO(user.created_at), 'dd/MM/yyyy') : ''}
                 </td>
                 <td className="px-6 py-4 text-right text-sm font-medium">
-                  <button className="text-custom-gold hover:text-custom-brown mr-4 transition-colors">
+                  <button
+                    className="text-custom-gold hover:text-custom-brown mr-4 transition-colors"
+                    onClick={() => onEdit(user)}
+                  >
                     <Edit2 className="w-4 h-4" />
                   </button>
-                  <button className="text-custom-red hover:text-red-600 transition-colors">
+                  <button
+                    className="text-custom-red hover:text-red-600 transition-colors"
+                    onClick={() => onDelete(user)}
+                  >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </td>
@@ -102,25 +109,69 @@ const UsersManager = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm] = useDebounce(searchTerm, 500);
 
-  useEffect(() => {
-    const getUsers = async () => {
-      try {
-        setLoading(true);
-        const params = debouncedSearchTerm ? { search: debouncedSearchTerm } : {};
-        const {
-          data: { data: payload },
-        } = await axiosClient.get('/users', { params });
-        setUsers(payload || []);
-        setError(null);
-      } catch (err) {
-        console.error(err);
-        setError('Error fetching users');
-      } finally {
-        setLoading(false);
-      }
-    };
-    getUsers();
+  // Estado para modales y usuario seleccionado
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+
+  /**
+   * Función para obtener la lista de usuarios.
+   * @returns {Promise<void>}
+   */
+  const getUsers = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params = debouncedSearchTerm ? { search: debouncedSearchTerm } : {};
+      const {
+        data: { data: payload },
+      } = await axiosClient.get('/users', { params });
+      setUsers(payload || []);
+      setError(null);
+    } catch (err) {
+      console.error(err);
+      setError('Error fetching users');
+    } finally {
+      setLoading(false);
+    }
   }, [debouncedSearchTerm]);
+
+  useEffect(() => {
+    getUsers();
+  }, [debouncedSearchTerm, getUsers]);
+
+  // Handlers para abrir/cerrar modales
+  const handleEdit = (user) => {
+    setSelectedUser(user);
+    setEditModalOpen(true);
+  };
+  const handleDelete = (user) => {
+    setSelectedUser(user);
+    setDeleteModalOpen(true);
+  };
+  const handleCloseEdit = () => {
+    setEditModalOpen(false);
+    setSelectedUser(null);
+  };
+  const handleCloseDelete = () => {
+    setDeleteModalOpen(false);
+    setSelectedUser(null);
+  };
+
+  // Placeholder para guardar y eliminar
+  const handleSaveUser = () => {
+    // Aquí lógica para guardar cambios
+    handleCloseEdit();
+  };
+  const handleDeleteUser = async () => {
+    try {
+      await axiosClient.delete(`/users/${selectedUser.id}`);
+      await getUsers();
+    } catch (error) {
+      console.error('Error deleting user:', error);
+    } finally {
+      handleCloseDelete();
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -148,8 +199,29 @@ const UsersManager = () => {
             />
           </div>
         </div>
-        <UsersTable users={users} loading={loading} error={error} />
+        <UsersTable
+          users={users}
+          loading={loading}
+          error={error}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+        />
       </div>
+
+      {/* Modal para editar usuario */}
+      <EditUserModal
+        open={editModalOpen}
+        onClose={handleCloseEdit}
+        user={selectedUser}
+        onSave={handleSaveUser}
+      />
+      {/* Modal para eliminar usuario */}
+      <DeleteUserModal
+        open={deleteModalOpen}
+        onClose={handleCloseDelete}
+        user={selectedUser}
+        onDelete={handleDeleteUser}
+      />
     </div>
   );
 };
