@@ -69,7 +69,7 @@ const UsersManager = () => {
     setSelectedUser(null);
   };
   const handleCloseRestore = () => {
-    setDeleteModalOpen(false);
+    setRestoreModalOpen(false);
     setSelectedUser(null);
   };
 
