@@ -1,8 +1,15 @@
 import { format, parseISO } from 'date-fns';
-import { Edit2, Trash2, Shield } from 'lucide-react';
+import { Edit2, Trash2, Shield, RotateCcw } from 'lucide-react';
 import Avatar from '../../Avatar';
 
-const UsersTable = ({ users = [], loading, error, onEdit, onDelete }) => {
+const UsersTable = ({
+  users = [],
+  loading,
+  error,
+  onEdit = () => {},
+  onDelete = () => {},
+  onRestore = () => {},
+}) => {
   if (loading) {
     return <div className="p-6 text-center">Cargando usuarios...</div>;
   }
@@ -75,17 +82,29 @@ const UsersTable = ({ users = [], loading, error, onEdit, onDelete }) => {
                 </td>
                 <td className="px-6 py-4 text-right text-sm font-medium">
                   <button
-                    className="text-custom-gold hover:text-custom-brown mr-4 transition-colors"
+                    className="text-custom-gold cursor-pointer hover:text-custom-brown mr-4 transition-colors"
                     onClick={() => onEdit(user)}
+                    title="Editar usuario"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
-                  <button
-                    className="text-custom-red hover:text-red-600 transition-colors"
-                    onClick={() => onDelete(user)}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {user.is_active ? (
+                    <button
+                      className="text-custom-red cursor-pointer hover:text-red-600 transition-colors"
+                      onClick={() => onDelete(user)}
+                      title="Eliminar usuario"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      className="text-gray-400 cursor-pointer hover:text-gray-600 transition-colors"
+                      onClick={() => onRestore && onRestore(user)}
+                      title="Restaurar usuario"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                    </button>
+                  )}
                 </td>
               </tr>
             ))

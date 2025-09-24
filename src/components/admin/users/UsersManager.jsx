@@ -7,6 +7,7 @@ import { useDebounce } from 'use-debounce';
 import EditUserModal from './EditUserModal';
 import DeleteUserModal from './DeleteUserModal';
 import UsersTable from './UsersTable';
+import RestoreUserModal from './RestoreUserModal';
 
 const UsersManager = () => {
   const [users, setUsers] = useState([]);
@@ -18,6 +19,7 @@ const UsersManager = () => {
   // Estado para modales y usuario seleccionado
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [restoreModalOpen, setRestoreModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
 
   /**
@@ -54,11 +56,19 @@ const UsersManager = () => {
     setSelectedUser(user);
     setDeleteModalOpen(true);
   };
+  const handleRestore = (user) => {
+    setSelectedUser(user);
+    setRestoreModalOpen(true);
+  };
   const handleCloseEdit = () => {
     setEditModalOpen(false);
     setSelectedUser(null);
   };
   const handleCloseDelete = () => {
+    setDeleteModalOpen(false);
+    setSelectedUser(null);
+  };
+  const handleCloseRestore = () => {
     setDeleteModalOpen(false);
     setSelectedUser(null);
   };
@@ -83,6 +93,24 @@ const UsersManager = () => {
       }
     );
     handleCloseDelete();
+  };
+
+  const handleRestoreUser = async () => {
+    if (!selectedUser) return;
+
+    await toast.promise(
+      (async () => {
+        await axiosClient.put(`/users/${selectedUser.id}/restore`);
+        await getUsers();
+      })(),
+      {
+        pending: 'Restaurando usuario...',
+        success: 'Usuario restaurado correctamente',
+        error: 'Error restaurando usuario',
+      }
+    );
+
+    handleCloseRestore();
   };
 
   return (
@@ -117,6 +145,7 @@ const UsersManager = () => {
           error={error}
           onEdit={handleEdit}
           onDelete={handleDelete}
+          onRestore={handleRestore}
         />
       </div>
 
@@ -133,6 +162,13 @@ const UsersManager = () => {
         onClose={handleCloseDelete}
         user={selectedUser}
         onDelete={handleDeleteUser}
+      />
+      {/* Modal para restaurar usuario */}
+      <RestoreUserModal
+        open={restoreModalOpen}
+        onClose={() => setRestoreModalOpen(false)}
+        user={selectedUser}
+        onRestore={handleRestoreUser}
       />
     </div>
   );
