@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { Plus, Edit2, Trash2, Search, Users } from 'lucide-react';
+import CreateTableModal from './CreateTableModal';
+import FeedbackModal from './FeedbackModal';
+import api from '../../../services/axios';
 
 const TablesManager = () => {
   const [tables, setTables] = useState([
@@ -27,6 +30,39 @@ const TablesManager = () => {
   ]);
 
   const [searchTerm, setSearchTerm] = useState('');
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [feedbackType, setFeedbackType] = useState('success');
+  // Función para crear mesa vía API y mostrar feedback
+  const handleCreateTable = async (form) => {
+    try {
+      await api.post('/tables', {
+        code: form.code,
+        state: form.state
+      });
+      setFeedbackMsg('Mesa creada exitosamente');
+      setFeedbackType('success');
+      setFeedbackOpen(true);
+    } catch (err) {
+      let apiMsg = 'Error al crear la mesa';
+      if (err.response?.data) {
+        if (typeof err.response.data === 'string') {
+          apiMsg = err.response.data;
+        } else if (err.response.data.message) {
+          apiMsg = err.response.data.message;
+        } else if (err.response.data.detail) {
+          apiMsg = err.response.data.detail;
+        } else {
+          apiMsg = JSON.stringify(err.response.data);
+        }
+      }
+      setFeedbackMsg(apiMsg);
+      setFeedbackType('error');
+      setFeedbackOpen(true);
+    }
+    setCreateModalOpen(false);
+  };
 
   const filteredTables = tables.filter(table =>
     table.number.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -55,10 +91,12 @@ const TablesManager = () => {
           <h2 className="text-3xl font-bold text-custom-black">Tables Management</h2>
           <p className="text-custom-gray">Manage restaurant tables and seating</p>
         </div>
-        <button className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors">
+        <button onClick={() => setCreateModalOpen(true)} className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors">
           <Plus className="w-4 h-4" />
-          <span>Add Table</span>
+          <span>Agregar mesa</span>
         </button>
+  <CreateTableModal open={createModalOpen} onClose={() => setCreateModalOpen(false)} onCreate={handleCreateTable} />
+  <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} message={feedbackMsg} type={feedbackType} />
       </div>
 
       <div className="bg-custom-white rounded-lg shadow-md">
