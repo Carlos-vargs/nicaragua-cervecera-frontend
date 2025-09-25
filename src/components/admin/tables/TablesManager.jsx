@@ -4,6 +4,7 @@ import { format, parseISO } from 'date-fns';
 import CreateTableModal from './CreateTableModal';
 import FeedbackModal from './FeedbackModal';
 import EditTableModal from './EditTableModal';
+import DeleteTableModal from './DeleteTableModal';
 import api from '../../../services/axios';
 
 const TablesManager = () => {
@@ -41,7 +42,8 @@ const TablesManager = () => {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [feedbackType, setFeedbackType] = useState('success');
-  const [tableToEdit, setTableToEdit] = useState(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [tableToDelete, setTableToDelete] = useState(null);
 
   // Función para crear mesa vía API y mostrar feedback
   const handleCreateTable = async (form) => {
@@ -73,16 +75,6 @@ const TablesManager = () => {
     setCreateModalOpen(false);
   };
 
-  // Función para abrir el modal de edición con los datos de la mesa seleccionada
-  const handleEditClick = (table) => {
-    setTableToEdit(table);
-    setEditModalOpen(true);
-  };
-
-  // Función para actualizar la lista de mesas después de editar
-  const handleTableUpdated = (updatedTable) => {
-    setTables(tables.map(table => table.id === updatedTable.id ? updatedTable : table));
-  };
 
   const handleEditTable = async (form) => {
     try {
@@ -119,6 +111,41 @@ const TablesManager = () => {
     }
     setEditModalOpen(false);
     setSelectedTable(null);
+  };
+
+  // Función para eliminar mesa y mostrar feedback
+  const handleDeleteTable = async (table) => {
+    try {
+      await api.delete(`/tables/${table.id}`);
+      setFeedbackMsg('Mesa eliminada exitosamente');
+      setFeedbackType('success');
+      setFeedbackOpen(true);
+      // Recargar lista tras eliminar
+      const res = await api.get('/tables');
+      if (Array.isArray(res.data)) {
+        setTables(res.data);
+      } else if (Array.isArray(res.data.data)) {
+        setTables(res.data.data);
+      }
+    } catch (err) {
+      let apiMsg = 'Error al eliminar la mesa';
+      if (err.response?.data) {
+        if (typeof err.response.data === 'string') {
+          apiMsg = err.response.data;
+        } else if (err.response.data.message) {
+          apiMsg = err.response.data.message;
+        } else if (err.response.data.detail) {
+          apiMsg = err.response.data.detail;
+        } else {
+          apiMsg = JSON.stringify(err.response.data);
+        }
+      }
+      setFeedbackMsg(apiMsg);
+      setFeedbackType('error');
+      setFeedbackOpen(true);
+    }
+    setDeleteModalOpen(false);
+    setTableToDelete(null);
   };
 
   const filteredTables = tables.filter(table => {
@@ -171,6 +198,12 @@ const TablesManager = () => {
           onClose={() => { setEditModalOpen(false); setSelectedTable(null); }}
           onEdit={handleEditTable}
           table={selectedTable}
+        />
+        <DeleteTableModal
+          open={deleteModalOpen}
+          onClose={() => { setDeleteModalOpen(false); setTableToDelete(null); }}
+          onDelete={handleDeleteTable}
+          table={tableToDelete}
         />
       </div>
 
@@ -239,7 +272,13 @@ const TablesManager = () => {
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
-                    <button className="text-custom-red hover:text-red-600 transition-colors">
+                    <button
+                      className="text-custom-red hover:text-red-600 transition-colors"
+                      onClick={() => {
+                        setTableToDelete(table);
+                        setDeleteModalOpen(true);
+                      }}
+                    >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </td>
