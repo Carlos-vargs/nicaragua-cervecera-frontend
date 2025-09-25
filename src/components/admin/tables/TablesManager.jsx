@@ -117,41 +117,24 @@ const TablesManager = () => {
           <table className="w-full">
             <thead className="bg-gray-50">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Table
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Capacity
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Location
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Actions
-                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">ID</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">Código de mesa</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">Estado</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">Creado</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-custom-gray uppercase tracking-wider">Acciones</th>
               </tr>
             </thead>
             <tbody className="bg-custom-white divide-y divide-gray-200">
               {filteredTables.map((table) => (
                 <tr key={table.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4">{table.id}</td>
+                  <td className="px-6 py-4">{table.code || table.number}</td>
                   <td className="px-6 py-4">
-                    <div className="text-sm font-medium text-custom-black">{table.number}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center text-sm text-custom-gray">
-                      <Users className="w-4 h-4 mr-2" />
-                      {table.capacity} people
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-custom-gray">{table.location}</td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(table.status)}`}>
-                      {table.status}
+                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(table.state || table.status)}`}>
+                      {table.state || table.status}
                     </span>
                   </td>
+                  <td className="px-6 py-4">{table.create_at || '-'}</td>
                   <td className="px-6 py-4 text-right text-sm font-medium">
                     <button className="text-custom-gold hover:text-custom-brown mr-4 transition-colors">
                       <Edit2 className="w-4 h-4" />
