@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from '../../Modal';
 
 const EditTableModal = ({ open, onClose, onEdit, table }) => {
   const [code, setCode] = useState(table?.code || '');
   const [codeError, setCodeError] = useState('');
   const [state, setState] = useState(table?.state || 'Disponible');
+
+  useEffect(() => {
+    setCode(table?.code || '');
+    setState(table?.state || 'Disponible');
+  }, [table]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -59,7 +64,7 @@ const EditTableModal = ({ open, onClose, onEdit, table }) => {
         </div>
         <div className="flex justify-end">
           <button type="button" onClick={onClose} className="mr-2 px-4 py-2 rounded bg-gray-200 text-custom-black">Cancelar</button>
-          <button type="submit" className="px-4 py-2 rounded bg-custom-gold text-custom-brown">Guardar</button>
+          <button type="submit" className="px-4 py-2 rounded bg-custom-gold text-custom-brown">Actualizar</button>
         </div>
       </form>
     </Modal>

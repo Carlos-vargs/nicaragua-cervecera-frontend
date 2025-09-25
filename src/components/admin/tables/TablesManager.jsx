@@ -3,6 +3,7 @@ import { Plus, Edit2, Trash2, Search, Users } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import CreateTableModal from './CreateTableModal';
 import FeedbackModal from './FeedbackModal';
+import EditTableModal from './EditTableModal';
 import api from '../../../services/axios';
 
 const TablesManager = () => {
@@ -35,9 +36,13 @@ const TablesManager = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [selectedTable, setSelectedTable] = useState(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [feedbackType, setFeedbackType] = useState('success');
+  const [tableToEdit, setTableToEdit] = useState(null);
+
   // Función para crear mesa vía API y mostrar feedback
   const handleCreateTable = async (form) => {
     try {
@@ -66,6 +71,54 @@ const TablesManager = () => {
       setFeedbackOpen(true);
     }
     setCreateModalOpen(false);
+  };
+
+  // Función para abrir el modal de edición con los datos de la mesa seleccionada
+  const handleEditClick = (table) => {
+    setTableToEdit(table);
+    setEditModalOpen(true);
+  };
+
+  // Función para actualizar la lista de mesas después de editar
+  const handleTableUpdated = (updatedTable) => {
+    setTables(tables.map(table => table.id === updatedTable.id ? updatedTable : table));
+  };
+
+  const handleEditTable = async (form) => {
+    try {
+      await api.put(`/tables/${form.id}`, {
+        code: form.code,
+        state: form.state
+      });
+      setFeedbackMsg('Mesa actualizada exitosamente');
+      setFeedbackType('success');
+      setFeedbackOpen(true);
+      // Recargar lista tras editar
+      const res = await api.get('/tables');
+      if (Array.isArray(res.data)) {
+        setTables(res.data);
+      } else if (Array.isArray(res.data.data)) {
+        setTables(res.data.data);
+      }
+    } catch (err) {
+      let apiMsg = 'Error al actualizar la mesa';
+      if (err.response?.data) {
+        if (typeof err.response.data === 'string') {
+          apiMsg = err.response.data;
+        } else if (err.response.data.message) {
+          apiMsg = err.response.data.message;
+        } else if (err.response.data.detail) {
+          apiMsg = err.response.data.detail;
+        } else {
+          apiMsg = JSON.stringify(err.response.data);
+        }
+      }
+      setFeedbackMsg(apiMsg);
+      setFeedbackType('error');
+      setFeedbackOpen(true);
+    }
+    setEditModalOpen(false);
+    setSelectedTable(null);
   };
 
   const filteredTables = tables.filter(table => {
@@ -111,8 +164,14 @@ const TablesManager = () => {
           <Plus className="w-4 h-4" />
           <span>Agregar mesa</span>
         </button>
-  <CreateTableModal open={createModalOpen} onClose={() => setCreateModalOpen(false)} onCreate={handleCreateTable} />
-  <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} message={feedbackMsg} type={feedbackType} />
+        <CreateTableModal open={createModalOpen} onClose={() => setCreateModalOpen(false)} onCreate={handleCreateTable} />
+        <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} message={feedbackMsg} type={feedbackType} />
+        <EditTableModal
+          open={editModalOpen}
+          onClose={() => { setEditModalOpen(false); setSelectedTable(null); }}
+          onEdit={handleEditTable}
+          table={selectedTable}
+        />
       </div>
 
       <div className="bg-custom-white rounded-lg shadow-md">
@@ -171,7 +230,13 @@ const TablesManager = () => {
                     {table.created_at ? format(parseISO(table.created_at), 'dd/MM/yyyy') : '-'}
                   </td>
                   <td className="px-6 py-4 text-right text-sm font-medium">
-                    <button className="text-custom-gold hover:text-custom-brown mr-4 transition-colors">
+                    <button
+                      className="text-custom-gold hover:text-custom-brown mr-4 transition-colors"
+                      onClick={() => {
+                        setSelectedTable(table);
+                        setEditModalOpen(true);
+                      }}
+                    >
                       <Edit2 className="w-4 h-4" />
                     </button>
                     <button className="text-custom-red hover:text-red-600 transition-colors">
