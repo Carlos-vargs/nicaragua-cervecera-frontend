@@ -1,33 +1,37 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, Search, Users } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
 import CreateTableModal from './CreateTableModal';
 import FeedbackModal from './FeedbackModal';
 import api from '../../../services/axios';
 
 const TablesManager = () => {
-  const [tables, setTables] = useState([
-    {
-      id: 1,
-      number: 'T001',
-      capacity: 4,
-      location: 'Main Floor',
-      status: 'available'
-    },
-    {
-      id: 2,
-      number: 'T002',
-      capacity: 2,
-      location: 'Window Side',
-      status: 'occupied'
-    },
-    {
-      id: 3,
-      number: 'T003',
-      capacity: 6,
-      location: 'Private Room',
-      status: 'reserved'
-    }
-  ]);
+  const [tables, setTables] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // Consumir la API al montar el componente
+  useEffect(() => {
+    const fetchTables = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const res = await api.get('/tables');
+        if (Array.isArray(res.data)) {
+          setTables(res.data);
+        } else if (Array.isArray(res.data.data)) {
+          setTables(res.data.data);
+        } else {
+          setTables([]);
+        }
+      } catch (err) {
+        setError('Error al cargar las mesas');
+        setTables([]);
+      }
+      setLoading(false);
+    };
+    fetchTables();
+  }, []);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [createModalOpen, setCreateModalOpen] = useState(false);
@@ -64,19 +68,31 @@ const TablesManager = () => {
     setCreateModalOpen(false);
   };
 
-  const filteredTables = tables.filter(table =>
-    table.number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    table.location.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredTables = tables.filter(table => {
+    const code = table.code || '';
+    const state = table.state || table.status || '';
+    return (
+      code.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      state.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  });
 
   const getStatusColor = (status) => {
-    switch (status) {
+    if (!status) return 'bg-gray-100 text-gray-800';
+    const normalized = String(status).trim().toLowerCase();
+    switch (normalized) {
+      case 'disponible':
       case 'available':
+      case 'active':
         return 'bg-green-100 text-green-800';
+      case 'ocupada':
       case 'occupied':
+      case 'inactive':
         return 'bg-red-100 text-red-800';
+      case 'reservada':
       case 'reserved':
         return 'bg-blue-100 text-blue-800';
+      case 'mantenimiento':
       case 'maintenance':
         return 'bg-yellow-100 text-yellow-800';
       default:
@@ -130,11 +146,30 @@ const TablesManager = () => {
                   <td className="px-6 py-4">{table.id}</td>
                   <td className="px-6 py-4">{table.code || table.number}</td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(table.state || table.status)}`}>
-                      {table.state || table.status}
+                    <span
+                      className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(table.state || table.status)}`}
+                    >
+                      {(() => {
+                        const value = table.state || table.status;
+                        switch (String(value).trim().toLowerCase()) {
+                          case 'disponible': return 'Disponible';
+                          case 'ocupada': return 'Ocupada';
+                          case 'reservada': return 'Reservada';
+                          case 'mantenimiento': return 'Mantenimiento';
+                          case 'available': return 'Disponible';
+                          case 'occupied': return 'Ocupada';
+                          case 'reserved': return 'Reservada';
+                          case 'maintenance': return 'Mantenimiento';
+                          case 'active': return 'Activa';
+                          case 'inactive': return 'Inactiva';
+                          default: return value || '-';
+                        }
+                      })()}
                     </span>
                   </td>
-                  <td className="px-6 py-4">{table.create_at || '-'}</td>
+                  <td className="px-6 py-4">
+                    {table.created_at ? format(parseISO(table.created_at), 'dd/MM/yyyy') : '-'}
+                  </td>
                   <td className="px-6 py-4 text-right text-sm font-medium">
                     <button className="text-custom-gold hover:text-custom-brown mr-4 transition-colors">
                       <Edit2 className="w-4 h-4" />
