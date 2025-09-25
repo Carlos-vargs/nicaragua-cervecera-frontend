@@ -55,6 +55,13 @@ const TablesManager = () => {
       setFeedbackMsg('Mesa creada exitosamente');
       setFeedbackType('success');
       setFeedbackOpen(true);
+      // Recargar lista tras crear
+      const res = await api.get('/tables');
+      if (Array.isArray(res.data)) {
+        setTables(res.data);
+      } else if (Array.isArray(res.data.data)) {
+        setTables(res.data.data);
+      }
     } catch (err) {
       let apiMsg = 'Error al crear la mesa';
       if (err.response?.data) {

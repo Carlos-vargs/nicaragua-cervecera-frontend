@@ -16,7 +16,7 @@ const CreateTableModal = ({ open, onClose, onCreate }) => {
     setCodeError('');
     onCreate({ code: code.trim(), state });
     setCode('');
-    setState('available');
+    setState('Disponible');
   };
 
   return (
