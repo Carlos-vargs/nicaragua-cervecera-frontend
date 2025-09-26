@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../../Modal';
+import { toast } from 'react-toastify';
 
-const EditTableModal = ({ open, onClose, onEdit, table }) => {
+const EditTableModal = ({ open, onClose, table, onSave }) => {
   const [code, setCode] = useState(table?.code || '');
-  const [codeError, setCodeError] = useState('');
   const [state, setState] = useState(table?.state || 'Disponible');
 
   useEffect(() => {
@@ -13,58 +13,62 @@ const EditTableModal = ({ open, onClose, onEdit, table }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const codeRegex = /^T\d+$/;
-    if (!codeRegex.test(code.trim())) {
-      setCodeError('El código debe tener el formato T1, T10, T100...');
-      return;
+    if (onSave) {
+      onSave({ ...table, code, state });
     }
-    setCodeError('');
-    onEdit({ ...table, code: code.trim(), state });
+  };
+
+  const handleSaveTable = async (form) => {
+    await toast.promise(
+      (async () => {
+        await api.put(`/tables/${form.id}`, {
+          code: form.code,
+          state: form.state
+        });
+        await getTables();
+      })(),
+      {
+        pending: 'Actualizando mesa...',
+        success: 'Mesa actualizada correctamente',
+        error: 'Error actualizando mesa',
+      }
+    );
+    handleCloseEdit();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Editar Mesa" size="small">
+    <Modal open={open} onClose={onClose} title={`Editar mesa`} size="medium">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-custom-black mb-1">Código de mesa</label>
+          <label className="block text-sm font-medium text-gray-700">Código</label>
           <input
             type="text"
+            className="mt-1 block w-full border border-gray-300 rounded-md p-2"
             value={code}
-            onChange={e => {
-              let value = e.target.value.toUpperCase();
-              if (value.length === 0) {
-                setCode('');
-                return;
-              }
-              if (value[0] !== 'T') {
-                return;
-              }
-              if (!/^T\d*$/.test(value)) {
-                return;
-              }
-              setCode(value);
-            }}
-            className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold ${codeError ? 'border-red-500' : ''}`}
+            onChange={e => setCode(e.target.value)}
             required
-            placeholder="Ejemplo: T1, T10, T100"
           />
-          {codeError && <p className="text-red-500 text-xs mt-1">{codeError}</p>}
         </div>
         <div>
-          <label className="block text-sm font-medium text-custom-black mb-1">Estado</label>
+          <label className="block text-sm font-medium text-gray-700">Estado</label>
           <select
+            className="mt-1 block w-full border border-gray-300 rounded-md p-2"
             value={state}
             onChange={e => setState(e.target.value)}
-            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
+            required
           >
             <option value="Disponible">Disponible</option>
             <option value="Ocupada">Ocupada</option>
             <option value="Reservada">Reservada</option>
           </select>
         </div>
-        <div className="flex justify-end">
-          <button type="button" onClick={onClose} className="mr-2 px-4 py-2 rounded bg-gray-200 text-custom-black">Cancelar</button>
-          <button type="submit" className="px-4 py-2 rounded bg-custom-gold text-custom-brown">Actualizar</button>
+        <div className="flex justify-end space-x-2">
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded bg-gray-200">
+            Cancelar
+          </button>
+          <button type="submit" className="px-4 py-2 rounded bg-custom-gold text-custom-brown">
+            Actualizar mesa
+          </button>
         </div>
       </form>
     </Modal>

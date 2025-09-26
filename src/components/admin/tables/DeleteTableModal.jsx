@@ -1,17 +1,33 @@
 import React from 'react';
+import { CircleAlert } from 'lucide-react';
 import Modal from '../../Modal';
 
-const DeleteTableModal = ({ open, onClose, onDelete, table }) => {
+const DeleteTableModal = ({ open, onClose, table, onDelete }) => {
   return (
-    <Modal open={open} onClose={onClose} title="Eliminar Mesa" size="small">
-      <div className="py-4 text-center">
-        <p className="text-lg text-custom-black font-semibold mb-2">
-          ¿Estás seguro que deseas eliminar la mesa <span className="font-bold">{table?.code}</span>?
-        </p>
-        <p className="text-custom-gray text-sm mb-4">Esta acción no se puede deshacer.</p>
-        <div className="flex justify-center gap-4">
-          <button onClick={onClose} className="px-4 py-2 rounded bg-gray-200 text-custom-black">Cancelar</button>
-          <button onClick={() => onDelete(table)} className="px-4 py-2 rounded bg-custom-red text-white">Eliminar</button>
+    <Modal open={open} onClose={onClose} title="Eliminar mesa" size="small">
+      <div className="space-y-4">
+        <div className="p-4 md:p-5 text-center">
+          <CircleAlert className="mx-auto mb-4 text-gray-400 w-12 h-12" />
+          <h3 className="mb-5 text-lg font-normal text-gray-500">
+            ¿Estás seguro que deseas eliminar la mesa{' '}
+            <span className="font-bold">{table?.code || 'desconocida'}</span>?
+          </h3>
+        </div>
+        <div className="flex justify-end space-x-2">
+          <button
+            type="button"
+            onClick={() => onDelete && onDelete(table)}
+            className="text-white bg-red-600 hover:bg-red-800 focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2.5 text-center"
+          >
+            Si, Estoy Seguro
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="py-2.5 px-5 ms-3 text-sm font-medium text-gray-900 focus:outline-none bg-white rounded-lg border border-gray-200 hover:bg-gray-100 hover:text-blue-700 focus:z-10 focus:ring-4 focus:ring-gray-100"
+          >
+            No, Cancelar
+          </button>
         </div>
       </div>
     </Modal>
