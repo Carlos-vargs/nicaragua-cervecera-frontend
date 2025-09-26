@@ -6,6 +6,21 @@ const CreateTableModal = ({ open, onClose, onCreate }) => {
   const [codeError, setCodeError] = useState('');
   const [state, setState] = useState('Disponible');
 
+  const handleCodeChange = (e) => {
+    let value = e.target.value.toUpperCase();
+    if (value.length === 0) {
+      setCode('');
+      return;
+    }
+    if (value[0] !== 'T') {
+      return;
+    }
+    if (!/^T\d*$/.test(value)) {
+      return;
+    }
+    setCode(value);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     const codeRegex = /^T\d+$/;
@@ -27,23 +42,7 @@ const CreateTableModal = ({ open, onClose, onCreate }) => {
           <input
             type="text"
             value={code}
-            onChange={e => {
-              let value = e.target.value.toUpperCase();
-              // Solo permitir que la primera letra sea T y el resto números
-              if (value.length === 0) {
-                setCode('');
-                return;
-              }
-              // Si el primer caracter no es T, no permitir
-              if (value[0] !== 'T') {
-                return;
-              }
-              // Permitir solo T seguida de números
-              if (!/^T\d*$/.test(value)) {
-                return;
-              }
-              setCode(value);
-            }}
+            onChange={handleCodeChange}
             className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold ${codeError ? 'border-red-500' : ''}`}
             required
             placeholder="Ejemplo: T1, T10, T100"
