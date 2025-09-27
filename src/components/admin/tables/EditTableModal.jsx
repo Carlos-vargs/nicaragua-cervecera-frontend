@@ -13,32 +13,15 @@ const EditTableModal = ({ open, onClose, table, onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!table) return;
     if (onSave) {
       onSave({ ...table, code, state });
     }
   };
 
-  const handleSaveTable = async (form) => {
-    await toast.promise(
-      (async () => {
-        await api.put(`/tables/${form.id}`, {
-          code: form.code,
-          state: form.state
-        });
-        await getTables();
-      })(),
-      {
-        pending: 'Actualizando mesa...',
-        success: 'Mesa actualizada correctamente',
-        error: 'Error actualizando mesa',
-      }
-    );
-    handleCloseEdit();
-  };
-
   return (
     <Modal open={open} onClose={onClose} title={`Editar mesa`} size="medium">
-      <form onSubmit={e => { e.preventDefault(); onSave({ id: table.id, code, state }); }}>
+      <form onSubmit={handleSubmit}>
         <div>
           <label className="block text-sm font-medium text-gray-700">Código</label>
           <input
@@ -62,7 +45,7 @@ const EditTableModal = ({ open, onClose, table, onSave }) => {
             <option value="Reservada">Reservada</option>
           </select>
         </div>
-        <div className="flex justify-end space-x-2">
+  <div className="flex justify-end space-x-2 mt-6">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded bg-gray-200">
             Cancelar
           </button>

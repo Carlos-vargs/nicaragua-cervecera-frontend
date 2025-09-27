@@ -115,10 +115,6 @@ const TablesManager = () => {
     handleCloseCreate();
   };
 
-  const filteredTables = tables.filter(table =>
-    (table.code || table.number || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (table.state || table.status || '').toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   return (
     <div className="space-y-6">
@@ -147,7 +143,7 @@ const TablesManager = () => {
           </div>
         </div>
         <TablesTable
-          tables={filteredTables}
+          tables={tables}
           loading={loading}
           error={error}
           onEdit={handleEdit}

@@ -1,3 +1,5 @@
+import { Edit2, Trash2 } from 'lucide-react';
+
 function getColorBadge(table) {
   const state = table.state || table.status;
   if (state === 'Disponible' || state === 'active') return 'bg-green-100 text-green-800';
@@ -5,8 +7,6 @@ function getColorBadge(table) {
   if (state === 'Reservada') return 'bg-blue-100 text-blue-800';
   return 'bg-gray-100 text-gray-800';
 }
-
-import { Edit2, Trash2 } from 'lucide-react';
 
 const TablesTable = ({ tables = [], loading, error, onEdit, onDelete }) => {
   if (loading) {

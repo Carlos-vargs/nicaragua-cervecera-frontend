@@ -12,10 +12,8 @@ const CreateTableModal = ({ open, onClose, onCreate }) => {
       setCode('');
       return;
     }
-    if (value[0] !== 'T') {
-      return;
-    }
-    if (!/^T\d*$/.test(value)) {
+    // Solo permitir formato T y hasta 3 dígitos
+    if (!/^T\d{0,3}$/.test(value)) {
       return;
     }
     setCode(value);
@@ -23,9 +21,9 @@ const CreateTableModal = ({ open, onClose, onCreate }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    const codeRegex = /^T\d+$/;
+    const codeRegex = /^T\d{3}$/;
     if (!codeRegex.test(code.trim())) {
-      setCodeError('El código debe tener el formato T1, T10, T100...');
+      setCodeError('El código debe tener el formato T001, T002, T123');
       return;
     }
     setCodeError('');
@@ -45,7 +43,7 @@ const CreateTableModal = ({ open, onClose, onCreate }) => {
             onChange={handleCodeChange}
             className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold ${codeError ? 'border-red-500' : ''}`}
             required
-            placeholder="Ejemplo: T1, T10, T100"
+            placeholder="Ejemplo: T001, T002, T123"
           />
           {codeError && <p className="text-red-500 text-xs mt-1">{codeError}</p>}
         </div>

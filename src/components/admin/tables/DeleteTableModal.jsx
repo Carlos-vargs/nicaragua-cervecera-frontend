@@ -3,6 +3,7 @@ import { CircleAlert } from 'lucide-react';
 import Modal from '../../Modal';
 
 const DeleteTableModal = ({ open, onClose, table, onDelete }) => {
+  const state = table?.state;
   return (
     <Modal open={open} onClose={onClose} title="Eliminar mesa" size="small">
       <div className="space-y-4">
