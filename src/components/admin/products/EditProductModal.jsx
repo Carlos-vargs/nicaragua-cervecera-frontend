@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import Modal from '../../Modal';
+import { toast } from 'react-toastify';
 
 const EditProductModal = ({ open, onClose, product, onSave }) => {
   const [form, setForm] = useState({
@@ -45,6 +46,19 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    
+    //  Validación de Tipo y Valor de Descuento
+    if (form.discount_type && !form.discount_value) {
+      toast.error('Debes ingresar un valor de descuento cuando seleccionas un tipo de descuento.');
+      return;
+    }
+
+    if (!form.discount_type && form.discount_value) {
+      toast.error('Debes seleccionar un tipo de descuento cuando ingresas un valor de descuento.');
+      return;
+    }
+
+    // Si todo está bien
     onSave(form);
   };
 
