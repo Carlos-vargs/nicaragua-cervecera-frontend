@@ -40,7 +40,7 @@ const TablesTable = ({ tables = [], loading, error, onEdit, onDelete }) => {
                 <td className="px-6 py-4 text-sm font-medium text-custom-black">{table.id}</td>
                 <td className="px-6 py-4">
                   <div>
-                    <div className="text-sm font-medium text-custom-black">{table.code || table.number}</div>
+                    <div className="text-sm font-medium text-custom-black">{table.code}</div>
                     {table.description && (
                       <div className="text-sm text-custom-gray">{table.description}</div>
                     )}
@@ -48,7 +48,7 @@ const TablesTable = ({ tables = [], loading, error, onEdit, onDelete }) => {
                 </td>
                 <td className="px-6 py-4">
                   <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getColorBadge(table)}`}>
-                    {table.state || table.status || '-'}
+                    {table.state || '-'}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-sm text-custom-gray">
