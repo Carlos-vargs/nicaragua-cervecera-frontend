@@ -19,7 +19,10 @@ const ProductsManager = () => {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
-  // Obtener productos
+  /**
+   * Función para obtener la lista de productos.
+   * @returns {Promise<void>}
+   */
   const getProducts = useCallback(async () => {
     try {
       setLoading(true);
@@ -59,12 +62,12 @@ const ProductsManager = () => {
     setSelectedProduct(null);
   };
   // Guardar producto (crear o editar)
-  const handleSaveProduct = async (form) => {
+  const handleSaveProduct = async (product) => {
     if (selectedProduct) {
       // Editar
       await toast.promise(
         (async () => {
-          await axiosClient.put(`/products/${selectedProduct.id}`, form);
+          await axiosClient.put(`/products/${selectedProduct.id}`, product);
           await getProducts();
         })(),
         {
@@ -77,7 +80,7 @@ const ProductsManager = () => {
       // Crear
       await toast.promise(
         (async () => {
-          await axiosClient.post('/products', form);
+          await axiosClient.post('/products', product);
           await getProducts();
         })(),
         {
