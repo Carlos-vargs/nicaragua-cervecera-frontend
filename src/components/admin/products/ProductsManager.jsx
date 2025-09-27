@@ -1,123 +1,128 @@
-import { useState } from 'react';
-import { Plus, Edit2, Trash2, Search } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'react-toastify';
+import { Plus, Search } from 'lucide-react';
+import axiosClient from '../../../services/axios';
+import { useDebounce } from 'use-debounce';
+
+import ProductsTable from './ProductsTable';
+import EditProductModal from './EditProductModal';
+import DeleteProductModal from './DeleteProductModal';
 
 const ProductsManager = () => {
-  const [products, setProducts] = useState([
-    {
-      id: 1,
-      name: 'Criolla Special',
-      category: 'Main Course',
-      price: 15.99,
-      status: 'active',
-      restaurant: 'Sazonealo',
-      description: 'Traditional Puerto Rican dish'
-    },
-    {
-      id: 2,
-      name: 'Chocolate Cake',
-      category: 'Dessert',
-      price: 8.50,
-      status: 'active',
-      restaurant: 'Loiza Dark',
-      description: 'Rich dark chocolate cake'
-    },
-    {
-      id: 3,
-      name: 'Coffee Blend',
-      category: 'Beverage',
-      price: 4.25,
-      status: 'inactive',
-      restaurant: 'Stop Cafe',
-      description: 'Premium coffee blend'
-    }
-  ]);
-
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [newProduct, setNewProduct] = useState({
-    name: '',
-    category: '',
-    price: '',
-    status: 'active',
-    restaurant: '',
-    description: ''
-  });
+  const [debouncedSearchTerm] = useDebounce(searchTerm, 500);
 
-  const handleAddProduct = (e) => {
-    e.preventDefault();
-    const product = {
-      id: Date.now(),
-      ...newProduct,
-      price: parseFloat(newProduct.price)
-    };
-    setProducts([...products, product]);
-    setNewProduct({
-      name: '',
-      category: '',
-      price: '',
-      status: 'active',
-      restaurant: '',
-      description: ''
-    });
-    setShowAddForm(false);
-  };
-
-  const handleEditProduct = (product) => {
-    setEditingProduct(product.id);
-    setNewProduct({
-      name: product.name,
-      category: product.category,
-      price: product.price.toString(),
-      status: product.status,
-      restaurant: product.restaurant,
-      description: product.description
-    });
-  };
-
-  const handleUpdateProduct = (e) => {
-    e.preventDefault();
-    setProducts(products.map(product =>
-      product.id === editingProduct
-        ? { ...product, ...newProduct, price: parseFloat(newProduct.price) }
-        : product
-    ));
-    setEditingProduct(null);
-    setNewProduct({
-      name: '',
-      category: '',
-      price: '',
-      status: 'active',
-      restaurant: '',
-      description: ''
-    });
-  };
-
-  const handleDeleteProduct = (id) => {
-    if (confirm('Are you sure you want to delete this product?')) {
-      setProducts(products.filter(product => product.id !== id));
+  // Estado para modales y producto seleccionado
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  // Obtener productos
+  const getProducts = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params = debouncedSearchTerm ? { search: debouncedSearchTerm } : {};
+      const {
+        data: { data: payload },
+      } = await axiosClient.get('/products', { params });
+      setProducts(payload || []);
+      setError(null);
+    } catch (err) {
+      console.error(err);
+      setError('Error al obtener productos');
+    } finally {
+      setLoading(false);
     }
+  }, [debouncedSearchTerm]);
+
+  useEffect(() => {
+    getProducts();
+  }, [debouncedSearchTerm, getProducts]);
+
+  // Handlers para abrir/cerrar modales
+  const handleEdit = (product) => {
+    setSelectedProduct(product);
+    setEditModalOpen(true);
+  };
+  const handleDelete = (product) => {
+    setSelectedProduct(product);
+    setDeleteModalOpen(true);
+  };
+  const handleCloseEdit = () => {
+    setEditModalOpen(false);
+    setSelectedProduct(null);
+  };
+  const handleCloseDelete = () => {
+    setDeleteModalOpen(false);
+    setSelectedProduct(null);
+  };
+  // Guardar producto (crear o editar)
+  const handleSaveProduct = async (form) => {
+    if (selectedProduct) {
+      // Editar
+      await toast.promise(
+        (async () => {
+          await axiosClient.put(`/products/${selectedProduct.id}`, form);
+          await getProducts();
+        })(),
+        {
+          pending: 'Actualizando producto...',
+          success: 'Producto actualizado',
+          error: 'Error actualizando producto',
+        }
+      );
+    } else {
+      // Crear
+      await toast.promise(
+        (async () => {
+          await axiosClient.post('/products', form);
+          await getProducts();
+        })(),
+        {
+          pending: 'Creando producto...',
+          success: 'Producto creado',
+          error: 'Error creando producto',
+        }
+      );
+    }
+    handleCloseEdit();
   };
 
-  const filteredProducts = products.filter(product =>
-    product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.restaurant.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Eliminar producto
+  const handleDeleteProduct = async () => {
+    if (!selectedProduct) return;
+    await toast.promise(
+      (async () => {
+        await axiosClient.delete(`/products/${selectedProduct.id}`);
+        await getProducts();
+      })(),
+      {
+        pending: 'Eliminando producto...',
+        success: 'Producto eliminado',
+        error: 'Error eliminando producto',
+      }
+    );
+    handleCloseDelete();
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold text-custom-black">Products Management</h2>
-          <p className="text-custom-gray">Manage your restaurant products</p>
+          <h2 className="text-3xl font-bold text-custom-black">Gestión de Productos</h2>
+          <p className="text-custom-gray">Gestiona los productos del sistema</p>
         </div>
         <button
-          onClick={() => setShowAddForm(true)}
           className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors"
+          onClick={() => {
+            setSelectedProduct(null);
+            setEditModalOpen(true);
+          }}
         >
           <Plus className="w-4 h-4" />
-          <span>Add Product</span>
+          <span>Añadir Producto</span>
         </button>
       </div>
 
@@ -127,194 +132,36 @@ const ProductsManager = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-custom-gray w-5 h-5" />
             <input
               type="text"
-              placeholder="Search products..."
+              placeholder="Buscar productos..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
             />
           </div>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Product
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Category
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Price
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Restaurant
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-custom-white divide-y divide-gray-200">
-              {filteredProducts.map((product) => (
-                <tr key={product.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4">
-                    <div>
-                      <div className="text-sm font-medium text-custom-black">{product.name}</div>
-                      <div className="text-sm text-custom-gray">{product.description}</div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-custom-gray">{product.category}</td>
-                  <td className="px-6 py-4 text-sm font-medium text-custom-black">${product.price}</td>
-                  <td className="px-6 py-4 text-sm text-custom-gray">{product.restaurant}</td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                      product.status === 'active' 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'
-                    }`}>
-                      {product.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right text-sm font-medium">
-                    <button
-                      onClick={() => handleEditProduct(product)}
-                      className="text-custom-gold hover:text-custom-brown mr-4 transition-colors"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDeleteProduct(product.id)}
-                      className="text-custom-red hover:text-red-600 transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ProductsTable
+          products={products}
+          loading={loading}
+          error={error}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+        />
       </div>
 
-      {/* Add/Edit Product Modal */}
-      {(showAddForm || editingProduct) && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-custom-white rounded-lg p-6 w-full max-w-md">
-            <h3 className="text-lg font-semibold text-custom-black mb-4">
-              {editingProduct ? 'Edit Product' : 'Add New Product'}
-            </h3>
-            
-            <form onSubmit={editingProduct ? handleUpdateProduct : handleAddProduct}>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-custom-black mb-1">Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={newProduct.name}
-                    onChange={(e) => setNewProduct({...newProduct, name: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-custom-black mb-1">Category</label>
-                  <select
-                    required
-                    value={newProduct.category}
-                    onChange={(e) => setNewProduct({...newProduct, category: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
-                  >
-                    <option value="">Select Category</option>
-                    <option value="Main Course">Main Course</option>
-                    <option value="Dessert">Dessert</option>
-                    <option value="Beverage">Beverage</option>
-                    <option value="Appetizer">Appetizer</option>
-                  </select>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-custom-black mb-1">Price</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={newProduct.price}
-                    onChange={(e) => setNewProduct({...newProduct, price: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-custom-black mb-1">Restaurant</label>
-                  <input
-                    type="text"
-                    required
-                    value={newProduct.restaurant}
-                    onChange={(e) => setNewProduct({...newProduct, restaurant: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-custom-black mb-1">Description</label>
-                  <textarea
-                    required
-                    value={newProduct.description}
-                    onChange={(e) => setNewProduct({...newProduct, description: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
-                    rows="3"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-custom-black mb-1">Status</label>
-                  <select
-                    value={newProduct.status}
-                    onChange={(e) => setNewProduct({...newProduct, status: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
-                  >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
-                  </select>
-                </div>
-              </div>
-              
-              <div className="flex space-x-3 mt-6">
-                <button
-                  type="submit"
-                  className="flex-1 bg-custom-gold hover:bg-custom-gold-light text-custom-brown py-2 px-4 rounded-lg font-medium transition-colors"
-                >
-                  {editingProduct ? 'Update' : 'Add'} Product
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowAddForm(false);
-                    setEditingProduct(null);
-                    setNewProduct({
-                      name: '',
-                      category: '',
-                      price: '',
-                      status: 'active',
-                      restaurant: '',
-                      description: ''
-                    });
-                  }}
-                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-custom-black py-2 px-4 rounded-lg font-medium transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {/* Modal para editar/agregar producto */}
+      <EditProductModal
+        open={editModalOpen}
+        onClose={handleCloseEdit}
+        product={selectedProduct}
+        onSave={handleSaveProduct}
+      />
+      {/* Modal para eliminar producto */}
+      <DeleteProductModal
+        open={deleteModalOpen}
+        onClose={handleCloseDelete}
+        product={selectedProduct}
+        onDelete={handleDeleteProduct}
+      />
     </div>
   );
 };
