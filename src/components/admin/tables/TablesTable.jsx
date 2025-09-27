@@ -1,7 +1,7 @@
 import { Edit2, Trash2 } from 'lucide-react';
 
 function getColorBadge(table) {
-  const state = table.state || table.status;
+  const state = table.state;
   if (state === 'Disponible' || state === 'active') return 'bg-green-100 text-green-800';
   if (state === 'Ocupada' || state === 'inactive') return 'bg-red-100 text-red-800';
   if (state === 'Reservada') return 'bg-blue-100 text-blue-800';
