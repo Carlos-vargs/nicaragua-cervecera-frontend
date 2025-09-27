@@ -63,12 +63,13 @@ const TablesManager = () => {
   };
 
   // Guardar mesa
-  const handleSaveTable = async (form) => {
+  const handleSaveTable = async (table) => {
+    if (!table) return;
     await toast.promise(
       (async () => {
-        await api.put(`/tables/${form.id}`, {
-          code: form.code,
-          state: form.state
+        await api.put(`/tables/${table.id}`, {
+          code: table.code,
+          state: table.state
         });
         await getTables();
       })(),

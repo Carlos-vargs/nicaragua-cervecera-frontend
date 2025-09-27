@@ -38,7 +38,7 @@ const EditTableModal = ({ open, onClose, table, onSave }) => {
 
   return (
     <Modal open={open} onClose={onClose} title={`Editar mesa`} size="medium">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={e => { e.preventDefault(); onSave({ id: table.id, code, state }); }}>
         <div>
           <label className="block text-sm font-medium text-gray-700">Código</label>
           <input

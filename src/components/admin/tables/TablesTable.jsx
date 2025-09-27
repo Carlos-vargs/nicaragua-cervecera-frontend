@@ -1,3 +1,10 @@
+function getColorBadge(table) {
+  const state = table.state || table.status;
+  if (state === 'Disponible' || state === 'active') return 'bg-green-100 text-green-800';
+  if (state === 'Ocupada' || state === 'inactive') return 'bg-red-100 text-red-800';
+  if (state === 'Reservada') return 'bg-blue-100 text-blue-800';
+  return 'bg-gray-100 text-gray-800';
+}
 
 import { Edit2, Trash2 } from 'lucide-react';
 
@@ -40,15 +47,7 @@ const TablesTable = ({ tables = [], loading, error, onEdit, onDelete }) => {
                   </div>
                 </td>
                 <td className="px-6 py-4">
-                  <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                    (table.state === 'Disponible' || table.state === 'active')
-                      ? 'bg-green-100 text-green-800'
-                      : (table.state === 'Ocupada' || table.state === 'inactive')
-                      ? 'bg-red-100 text-red-800'
-                      : (table.state === 'Reservada')
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-gray-100 text-gray-800'
-                  }`}>
+                  <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getColorBadge(table)}`}>
                     {table.state || table.status || '-'}
                   </span>
                 </td>
