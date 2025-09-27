@@ -38,7 +38,6 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
   }, [product, open]);
 
   const handleChange = (e) => {
-    // si aqui me llega el campo price
     const { name, value } = e.target;
 
     setForm((prev) => ({ ...prev, [name]: value }));
