@@ -1,63 +1,131 @@
-import { useState } from 'react';
-import { Plus, Edit2, Trash2, Search, Users } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { toast } from 'react-toastify';
+import { Plus, Search } from 'lucide-react';
+import api from '../../../services/axios';
+import EditTableModal from './EditTableModal';
+import DeleteTableModal from './DeleteTableModal';
+import CreateTableModal from './CreateTableModal';
+import TablesTable from './TablesTable';
 
 const TablesManager = () => {
-  const [tables, setTables] = useState([
-    {
-      id: 1,
-      number: 'T001',
-      capacity: 4,
-      location: 'Main Floor',
-      status: 'available'
-    },
-    {
-      id: 2,
-      number: 'T002',
-      capacity: 2,
-      location: 'Window Side',
-      status: 'occupied'
-    },
-    {
-      id: 3,
-      number: 'T003',
-      capacity: 6,
-      location: 'Private Room',
-      status: 'reserved'
-    }
-  ]);
-
+  const [tables, setTables] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  const filteredTables = tables.filter(table =>
-    table.number.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    table.location.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Estado para modales y mesa seleccionada
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [selectedTable, setSelectedTable] = useState(null);
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'available':
-        return 'bg-green-100 text-green-800';
-      case 'occupied':
-        return 'bg-red-100 text-red-800';
-      case 'reserved':
-        return 'bg-blue-100 text-blue-800';
-      case 'maintenance':
-        return 'bg-yellow-100 text-yellow-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
+  // Obtener mesas
+  const getTables = useCallback(async () => {
+    try {
+      setLoading(true);
+      const params = searchTerm ? { search: searchTerm } : {};
+      const {
+        data: { data: payload },
+      } = await api.get('/tables', { params });
+      setTables(payload || []);
+      setError(null);
+    } catch (err) {
+      setError('Error al cargar las mesas');
+    } finally {
+      setLoading(false);
     }
+  }, [searchTerm]);
+
+  useEffect(() => {
+    getTables();
+  }, [searchTerm, getTables]);
+
+  // Handlers para abrir/cerrar modales
+  const handleEdit = (table) => {
+    setSelectedTable(table);
+    setEditModalOpen(true);
   };
+  const handleDelete = (table) => {
+    setSelectedTable(table);
+    setDeleteModalOpen(true);
+  };
+  const handleCloseEdit = () => {
+    setEditModalOpen(false);
+    setSelectedTable(null);
+  };
+  const handleCloseDelete = () => {
+    setDeleteModalOpen(false);
+    setSelectedTable(null);
+  };
+  const handleCloseCreate = () => {
+    setCreateModalOpen(false);
+    setSelectedTable(null);
+  };
+
+  // Guardar mesa
+  const handleSaveTable = async (table) => {
+    if (!table) return;
+    await toast.promise(
+      (async () => {
+        await api.put(`/tables/${table.id}`, {
+          code: table.code,
+          state: table.state
+        });
+        await getTables();
+      })(),
+      {
+        pending: 'Actualizando mesa...',
+        success: 'Mesa actualizada correctamente',
+        error: 'Error actualizando mesa',
+      }
+    );
+    handleCloseEdit();
+  };
+
+  // Eliminar mesa
+  const handleDeleteTable = async () => {
+    if (!selectedTable) return;
+    await toast.promise(
+      (async () => {
+        await api.delete(`/tables/${selectedTable.id}`);
+        await getTables();
+      })(),
+      {
+        pending: 'Eliminando mesa...',
+        success: 'Mesa eliminada correctamente',
+        error: 'Error eliminando mesa',
+      }
+    );
+    handleCloseDelete();
+  };
+
+  // Crear mesa
+  const handleCreateTable = async (form) => {
+    await toast.promise(
+      (async () => {
+        await api.post('/tables', form);
+        await getTables();
+      })(),
+      {
+        pending: 'Creando mesa...',
+        success: 'Mesa creada correctamente',
+        error: 'Error creando mesa',
+      }
+    );
+    handleCloseCreate();
+  };
+
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold text-custom-black">Tables Management</h2>
-          <p className="text-custom-gray">Manage restaurant tables and seating</p>
+          <h2 className="text-3xl font-bold text-custom-black">Gestión de Mesas</h2>
+          <p className="text-custom-gray">Gestiona las mesas del restaurante</p>
         </div>
-        <button className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors">
+        <button onClick={() => setCreateModalOpen(true)} className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors">
           <Plus className="w-4 h-4" />
-          <span>Add Table</span>
+          <span>Añadir Mesa</span>
         </button>
       </div>
 
@@ -67,67 +135,42 @@ const TablesManager = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-custom-gray w-5 h-5" />
             <input
               type="text"
-              placeholder="Search tables..."
+              placeholder="Buscar mesas..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
             />
           </div>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Table
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Capacity
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Location
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-right text-xs font-medium text-custom-gray uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-custom-white divide-y divide-gray-200">
-              {filteredTables.map((table) => (
-                <tr key={table.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4">
-                    <div className="text-sm font-medium text-custom-black">{table.number}</div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center text-sm text-custom-gray">
-                      <Users className="w-4 h-4 mr-2" />
-                      {table.capacity} people
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-custom-gray">{table.location}</td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(table.status)}`}>
-                      {table.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right text-sm font-medium">
-                    <button className="text-custom-gold hover:text-custom-brown mr-4 transition-colors">
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button className="text-custom-red hover:text-red-600 transition-colors">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TablesTable
+          tables={tables}
+          loading={loading}
+          error={error}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+        />
       </div>
+
+      {/* Modal para crear mesa */}
+      <CreateTableModal
+        open={createModalOpen}
+        onClose={handleCloseCreate}
+        onCreate={handleCreateTable}
+      />
+      {/* Modal para editar mesa */}
+      <EditTableModal
+        open={editModalOpen}
+        onClose={handleCloseEdit}
+        table={selectedTable}
+        onSave={handleSaveTable}
+      />
+      {/* Modal para eliminar mesa */}
+      <DeleteTableModal
+        open={deleteModalOpen}
+        onClose={handleCloseDelete}
+        table={selectedTable}
+        onDelete={handleDeleteTable}
+      />
     </div>
   );
 };
