@@ -46,8 +46,27 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    
-    //  Validación de Tipo y Valor de Descuento
+    //  Validaciones de campos obligatorios
+    if (!form.name.trim()) {
+      toast.error('El nombre del producto es obligatorio.');
+      return;
+    }
+
+    if (!form.price || isNaN(form.price) || Number(form.price) <= 0) {
+      toast.error('El precio debe ser un número válido mayor que 0.');
+      return;
+    }
+
+    if (!form.stock || isNaN(form.stock) || Number(form.stock) < 0) {
+      toast.error('El stock debe ser un número válido mayor o igual a 0.');
+      return;
+    }
+
+    if (!form.type) {
+      toast.error('Debes seleccionar un tipo de producto (Comida o Bebida).');
+      return;
+    }
+
     if (form.discount_type && !form.discount_value) {
       toast.error('Debes ingresar un valor de descuento cuando seleccionas un tipo de descuento.');
       return;
@@ -78,7 +97,6 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
             onChange={handleChange}
             placeholder="Nombre"
             className="border p-2 rounded"
-            required
           />
         </div>
 
@@ -92,7 +110,6 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
             type="number"
             step="0.01"
             className="border p-2 rounded"
-            required
           />
         </div>
         <div className="flex flex-col">
@@ -104,19 +121,21 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
             placeholder="Stock"
             type="number"
             className="border p-2 rounded"
-            required
           />
         </div>
         <div className="flex flex-col">
           <label className="block text-sm font-medium text-gray-700">Tipo</label>
-          <input
+          <select
             name="type"
             value={form.type}
             onChange={handleChange}
             placeholder="Tipo"
             className="border p-2 rounded"
-            required
-          />
+          >
+            <option value="">Selecciona tipo de producto</option>
+            <option value="comida">Comida</option>
+            <option value="bebida">Bebida</option>
+          </select>
         </div>
         <div className="flex flex-col">
           <label className="block text-sm font-medium text-gray-700">Tipo de Descuento</label>
@@ -151,7 +170,6 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
             onChange={handleChange}
             placeholder="Descripción"
             className="border p-2 rounded"
-            required
           />
         </div>
         <div className="md:col-span-3 flex justify-end gap-2 mt-4">
