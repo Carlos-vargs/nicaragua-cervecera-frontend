@@ -1,28 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Search } from 'lucide-react';
 import OrdersTable from './OrdersTable';
 import CreateOrderModal from './CreateOrderModal';
 import DeleteOrderModal from './DeleteOrderModal';
 import api from '../../../services/axios';
 import { toast } from 'react-toastify';
+import { useDebounce } from 'use-debounce';
 
 const OrdersManager = () => {
   const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm] = useDebounce(searchTerm, 500);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
-  useEffect(() => {
-    getOrders();
-  }, []);
-
-  const getOrders = async () => {
+  const getOrders = useCallback(async () => {
     try {
       setLoading(true);
-      const { data } = await api.get('/orders');
+      const params = debouncedSearchTerm ? { search: debouncedSearchTerm } : {};
+      const { data } = await api.get('/orders', { params });
       setOrders(data.data || []);
       setError(null);
     } catch (err) {
@@ -30,7 +29,11 @@ const OrdersManager = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [debouncedSearchTerm]);
+
+  useEffect(() => {
+    getOrders();
+  }, [debouncedSearchTerm, getOrders]);
 
   const handleCloseCreate = () => setCreateModalOpen(false);
   const handleDelete = (order) => {
@@ -54,16 +57,7 @@ const OrdersManager = () => {
     setSelectedOrder(null);
   };
 
-  const filteredOrders = orders.filter(order => {
-    const userName = order.user?.name || '';
-    const tableCode = order.table?.code || '';
-    const status = order.status || '';
-    return (
-      userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      tableCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      status.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  });
+  // Ya no se filtra en frontend, la API devuelve los resultados filtrados
 
   return (
     <div className="space-y-6">
@@ -90,7 +84,7 @@ const OrdersManager = () => {
           </div>
         </div>
         <OrdersTable
-          orders={filteredOrders}
+          orders={orders}
           loading={loading}
           error={error}
           onEdit={() => {}}
