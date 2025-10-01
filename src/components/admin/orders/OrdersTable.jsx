@@ -43,9 +43,12 @@ const OrdersTable = ({ orders = [], loading, error, onEdit, onDelete }) => {
                 <td className="px-6 py-4">
                   <div className="text-sm font-medium text-custom-black">{order.user?.name || '-'}</div>
                 </td>
+
+
+
                 <td className="px-6 py-4">
                   <div className="text-sm font-medium text-custom-black">
-                    {typeof order.table?.code === 'string' && order.table.code.trim() !== '' ? order.table.code : 'Sin mesa'}
+                    <div className="text-sm font-medium text-custom-black">{order.table?.code || '-'}</div>
                   </div>
                 </td>
                 <td className="px-6 py-4">

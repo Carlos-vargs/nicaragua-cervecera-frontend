@@ -39,10 +39,6 @@ const CreateOrderModal = ({ open, onClose, onCreate }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
     setFormError('');
-    if (!userId || !tableId || selectedProducts.length === 0) {
-      setFormError('Completa todos los campos y selecciona al menos un producto.');
-      return;
-    }
     const productsPayload = selectedProducts.map(p => {
       const prod = products.find(prod => String(prod.id) === p.id);
       const price = prod ? Number(prod.price) : 0;
@@ -110,7 +106,8 @@ const CreateOrderModal = ({ open, onClose, onCreate }) => {
             className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
           >
             <option value="Pendiente">Pendiente</option>
-            <option value="En proceso">En proceso</option>
+            <option value="Procesando">Procesando</option>
+            <option value="Completado">Completado</option>
             <option value="Facturado">Facturado</option>
             <option value="Cancelado">Cancelado</option>
           </select>

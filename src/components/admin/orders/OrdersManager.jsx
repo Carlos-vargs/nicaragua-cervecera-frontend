@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import OrdersTable from './OrdersTable';
 import CreateOrderModal from './CreateOrderModal';
 import DeleteOrderModal from './DeleteOrderModal';
+import EditOrderModal from './EditOrderModal';
 import api from '../../../services/axios';
 import { toast } from 'react-toastify';
 import { useDebounce } from 'use-debounce';
@@ -15,6 +16,7 @@ const OrdersManager = () => {
   const [debouncedSearchTerm] = useDebounce(searchTerm, 500);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   const getOrders = useCallback(async () => {
@@ -36,12 +38,34 @@ const OrdersManager = () => {
   }, [debouncedSearchTerm, getOrders]);
 
   const handleCloseCreate = () => setCreateModalOpen(false);
+  const handleEdit = (order) => {
+    setSelectedOrder(order);
+    setEditModalOpen(true);
+  };
+
   const handleDelete = (order) => {
     setSelectedOrder(order);
     setDeleteModalOpen(true);
   };
+  const handleCloseEdit = () => {
+    setEditModalOpen(false);
+    setSelectedOrder(null);
+  };
+  const handleSaveOrder = async (form) => {
+    await toast.promise(
+      (async () => {
+        await api.put(`/orders/${selectedOrder.id}`, form);
+        await getOrders();
+      })(),
+      {
+        pending: 'Actualizando orden...',
+        success: 'Orden actualizada correctamente',
+        error: 'Error actualizando orden',
+      }
+    );
+    handleCloseEdit();
+  };
   const handleDeleteOrder = async () => {
-    if (!selectedOrder) return;
     await toast.promise(
       (async () => {
         await api.delete(`/orders/${selectedOrder.id}`);
@@ -87,9 +111,15 @@ const OrdersManager = () => {
           orders={orders}
           loading={loading}
           error={error}
-          onEdit={() => {}}
+          onEdit={handleEdit}
           onDelete={handleDelete}
         />
+      <EditOrderModal
+        open={editModalOpen}
+        onClose={handleCloseEdit}
+        order={selectedOrder}
+        onSave={handleSaveOrder}
+      />
       </div>
       <CreateOrderModal
         open={createModalOpen}
