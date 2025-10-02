@@ -7,6 +7,7 @@ import './App.css';
 import AuthService from './services/auth';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import Receipt from './components/admin/invoices/Receipt';
 
 function App() {
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
@@ -26,6 +27,10 @@ function App() {
                 isAuthenticated={isAdminAuthenticated}
               />
             }
+          />
+          <Route
+            path="/admin/invoices/receipt"
+            element={<Receipt />}
           />
           <Route
             path="/admin/*"
