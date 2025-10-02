@@ -41,18 +41,16 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="bg-[url('/login-banner.png')] bg-contain bg-center min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div>
           <div className="flex justify-center">
-            <div className="rounded-full size-34 p-2.5 bg-custom-red flex items-center justify-center">
+            <div className="rounded-full size-44 p-2.5 bg-custom-red flex items-center justify-center">
               <Logo size={24} />
             </div>
           </div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-custom-black">
-            Inicio de sesión
-          </h2>
-          <p className="mt-2 text-center text-sm text-custom-gray">
+          <h2 className="mt-6 text-center text-3xl font-extrabold text-white">Inicio de sesión</h2>
+          <p className="mt-2 text-center text-sm text-white">
             Inicia sesión para acceder al panel de administración
           </p>
         </div>
@@ -80,7 +78,7 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
                   name="email"
                   type="email"
                   required
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 placeholder-custom-gray text-custom-black rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold focus:border-custom-gold"
+                  className="block w-full bg-white pl-10 pr-3 py-3 border border-gray-300 placeholder-custom-gray text-custom-black rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold focus:border-custom-gold"
                   placeholder="Correo electrónico"
                   value={credentials.email}
                   onChange={(e) => setCredentials({ ...credentials, email: e.target.value })}
@@ -101,7 +99,7 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
                   name="password"
                   type="password"
                   required
-                  className="block w-full pl-10 pr-3 py-3 border border-gray-300 placeholder-custom-gray text-custom-black rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold focus:border-custom-gold"
+                  className="block w-full bg-white pl-10 pr-3 py-3 border border-gray-300 placeholder-custom-gray text-custom-black rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold focus:border-custom-gold"
                   placeholder="Contraseña"
                   value={credentials.password}
                   onChange={(e) => setCredentials({ ...credentials, password: e.target.value })}
