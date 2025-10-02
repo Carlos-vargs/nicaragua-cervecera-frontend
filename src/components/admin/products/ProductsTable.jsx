@@ -49,7 +49,7 @@ const ProductsTable = ({
         <tbody className="bg-custom-white divide-y divide-gray-200">
           {products.length === 0 ? (
             <tr>
-              <td colSpan={5} className="px-6 py-8 text-center text-custom-gray">
+              <td colSpan={7} className="px-6 py-8 text-center text-custom-gray">
                 <span className="text-lg">
                     Upss!... no encontramos ningún registro con lo que buscabas.
                 </span>
