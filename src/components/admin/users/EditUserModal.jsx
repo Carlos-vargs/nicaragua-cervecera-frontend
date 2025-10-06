@@ -79,7 +79,7 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
     <Modal open={open} onClose={handleClose} title="Editar usuario" size="4xl">
       <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
         {/* Nombre */}
-        <div>
+        <div className="col-span-1">
           <label className="block text-sm font-medium">Nombre</label>
           <input
             type="text"
@@ -93,7 +93,7 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
           {errorBag.name ? <span className="text-sm text-red-500">{errorBag.name[0]}</span> : null}
         </div>
         {/* Email */}
-        <div>
+        <div className="col-span-1">
           <label className="block text-sm font-medium">Correo electrónico</label>
           <input
             type="email"

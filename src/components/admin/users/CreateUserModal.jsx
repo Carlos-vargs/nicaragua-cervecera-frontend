@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Select from 'react-select';
 import axiosClient from '../../../services/axios';
 import Modal from '../../Modal';
+import { toast } from 'react-toastify';
 
 const initialForm = {
   name: '',
@@ -13,7 +14,7 @@ const initialForm = {
 const CreateUserModal = ({ open, onClose, onCreate }) => {
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [errorBag, setErrorBag] = useState({});
   const [rolesOptions, setRolesOptions] = useState([]);
 
   const handleChange = (e) => {
@@ -46,13 +47,18 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setErrorBag({});
     try {
       await onCreate(form);
       setForm(initialForm);
       onClose();
     } catch (err) {
-      setError(err.message || 'Error al crear usuario');
+      if (err.response && err.response.data && err.response.data.errors) {
+        setErrorBag(err.response.data.errors);
+        toast.error(err.response.data.message || 'Error al crear usuario');
+      } else {
+        toast.error(err.message || 'Error al crear usuario');
+      }
     } finally {
       setLoading(false);
     }
@@ -60,13 +66,14 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
 
   const handleClose = () => {
     setForm(initialForm);
-    setError('');
+    setErrorBag({});
     onClose();
   };
 
   return (
     <Modal open={open} onClose={handleClose} title="Crear usuario" size="4xl">
       <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
+        {/* Nombre */}
         <div>
           <label className="block text-sm font-medium">Nombre</label>
           <input
@@ -74,25 +81,29 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
             name="name"
             value={form.name}
             onChange={handleChange}
-            className="mt-1 block w-full border rounded px-3 py-2"
+            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.name ? 'border-red-500' : form.name ? 'border-green-600' : 'border-gray-300'}`}
             required
             placeholder="Nombre"
             inputMode="text"
           />
+          {errorBag.name ? <span className="text-sm text-red-500">{errorBag.name[0]}</span> : null}
         </div>
+        {/* Email */}
         <div>
           <label className="block text-sm font-medium">Correo electrónico</label>
           <input
-            type="email"
             name="email"
             value={form.email}
             onChange={handleChange}
-            className="mt-1 block w-full border rounded px-3 py-2"
-            required
+            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.email ? 'border-red-500' : form.email ? 'border-green-600' : 'border-gray-300'}`}
             placeholder="Correo electrónico"
             inputMode="email"
           />
+          {errorBag.email ? (
+            <span className="text-sm text-red-500">{errorBag.email[0]}</span>
+          ) : null}
         </div>
+        {/* Contraseña */}
         <div>
           <label className="block text-sm font-medium">Contraseña</label>
           <input
@@ -100,12 +111,16 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
             name="password"
             value={form.password}
             onChange={handleChange}
-            className="mt-1 block w-full border rounded px-3 py-2"
+            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.password ? 'border-red-500' : form.password ? 'border-green-600' : 'border-gray-300'}`}
             required
             placeholder="Contraseña"
             inputMode="text"
           />
+          {errorBag.password ? (
+            <span className="text-sm text-red-500">{errorBag.password[0]}</span>
+          ) : null}
         </div>
+        {/* Roles */}
         <div className="col-span-2">
           <label className="block text-sm font-medium">Roles</label>
           <Select
@@ -119,9 +134,18 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
             placeholder="Selecciona uno o más roles"
             isLoading={rolesOptions.length === 0}
             noOptionsMessage={() => 'No hay roles disponibles'}
+            styles={{
+              control: (base, state) => ({
+                ...base,
+                borderColor: errorBag.roles ? '#ef4444' : form.roles.length ? '#16a34a' : '#d1d5db',
+                boxShadow: 'none',
+              }),
+            }}
           />
+          {errorBag.roles ? (
+            <span className="text-sm text-red-500">{errorBag.roles[0]}</span>
+          ) : null}
         </div>
-        {error && <div className="text-red-500 text-sm">{error}</div>}
         <div className="flex col-span-2 justify-end">
           <button
             type="button"
