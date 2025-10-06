@@ -92,12 +92,14 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
         <div>
           <label className="block text-sm font-medium">Correo electrónico</label>
           <input
+            type="email"
             name="email"
             value={form.email}
             onChange={handleChange}
             className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.email ? 'border-red-500' : form.email ? 'border-green-600' : 'border-gray-300'}`}
             placeholder="Correo electrónico"
             inputMode="email"
+            required
           />
           {errorBag.email ? (
             <span className="text-sm text-red-500">{errorBag.email[0]}</span>
