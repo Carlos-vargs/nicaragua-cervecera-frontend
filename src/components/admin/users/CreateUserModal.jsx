@@ -65,8 +65,8 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
   };
 
   return (
-    <Modal open={open} onClose={handleClose} title="Crear usuario">
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <Modal open={open} onClose={handleClose} title="Crear usuario" size="4xl">
+      <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium">Nombre</label>
           <input
@@ -76,6 +76,8 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
             onChange={handleChange}
             className="mt-1 block w-full border rounded px-3 py-2"
             required
+            placeholder="Nombre"
+            inputMode="text"
           />
         </div>
         <div>
@@ -87,6 +89,8 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
             onChange={handleChange}
             className="mt-1 block w-full border rounded px-3 py-2"
             required
+            placeholder="Correo electrónico"
+            inputMode="email"
           />
         </div>
         <div>
@@ -98,9 +102,11 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
             onChange={handleChange}
             className="mt-1 block w-full border rounded px-3 py-2"
             required
+            placeholder="Contraseña"
+            inputMode="text"
           />
         </div>
-        <div>
+        <div className="col-span-2">
           <label className="block text-sm font-medium">Roles</label>
           <Select
             isMulti
@@ -116,7 +122,7 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
           />
         </div>
         {error && <div className="text-red-500 text-sm">{error}</div>}
-        <div className="flex justify-end">
+        <div className="flex col-span-2 justify-end">
           <button
             type="button"
             className="mr-2 px-4 py-2 rounded bg-gray-200 hover:bg-gray-300"
