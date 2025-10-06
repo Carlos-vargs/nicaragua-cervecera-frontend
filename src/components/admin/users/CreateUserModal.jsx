@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, User, Mail } from 'lucide-react';
 import Select from 'react-select';
 import axiosClient from '../../../services/axios';
 import Modal from '../../Modal';
@@ -74,70 +74,83 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
 
   return (
     <Modal open={open} onClose={handleClose} title="Crear usuario" size="4xl">
-      <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Nombre */}
-        <div>
-          <label className="block text-sm font-medium">Nombre</label>
-          <input
-            type="text"
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.name ? 'border-red-500' : form.name ? 'border-green-600' : 'border-gray-300'}`}
-            required
-            placeholder="Nombre"
-            inputMode="text"
-          />
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500">Nombre</span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.name ? 'border-red-500' : form.name ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="Nombre"
+                type="text"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                required
+                inputMode="text"
+                autoComplete="name"
+              />
+            </span>
+          </label>
           {errorBag.name ? <span className="text-sm text-red-500">{errorBag.name[0]}</span> : null}
         </div>
         {/* Email */}
-        <div>
-          <label className="block text-sm font-medium">Correo electrónico</label>
-          <input
-            type="email"
-            name="email"
-            value={form.email}
-            onChange={handleChange}
-            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.email ? 'border-red-500' : form.email ? 'border-green-600' : 'border-gray-300'}`}
-            placeholder="Correo electrónico"
-            inputMode="email"
-            required
-          />
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500">Correo electrónico</span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.email ? 'border-red-500' : form.email ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="Correo electrónico"
+                type="email"
+                name="email"
+                value={form.email}
+                onChange={handleChange}
+                required
+                inputMode="email"
+                autoComplete="email"
+              />
+            </span>
+          </label>
           {errorBag.email ? (
             <span className="text-sm text-red-500">{errorBag.email[0]}</span>
           ) : null}
         </div>
         {/* Contraseña */}
-        <div>
-          <label className="block text-sm font-medium">Contraseña</label>
-          <div className="relative">
-            <input
-              type={showPassword ? 'text' : 'password'}
-              name="password"
-              value={form.password}
-              onChange={handleChange}
-              className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 pr-10 placeholder:text-slate-400/70 ${errorBag.password ? 'border-red-500' : form.password ? 'border-green-600' : 'border-gray-300'}`}
-              required
-              placeholder="Contraseña"
-              inputMode="text"
-            />
-            <button
-              type="button"
-              tabIndex={-1}
-              className="absolute cursor-pointer right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-            >
-              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-            </button>
-          </div>
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500">Contraseña</span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 pr-10 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.password ? 'border-red-500' : form.password ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="Contraseña"
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                value={form.password}
+                onChange={handleChange}
+                required
+                inputMode="text"
+                autoComplete="new-password"
+              />
+              <button
+                type="button"
+                tabIndex={-1}
+                className="absolute cursor-pointer right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              >
+                {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+              </button>
+            </span>
+          </label>
           {errorBag.password ? (
             <span className="text-sm text-red-500">{errorBag.password[0]}</span>
           ) : null}
         </div>
         {/* Roles */}
-        <div className="col-span-2">
-          <label className="block text-sm font-medium">Roles</label>
+        <div className="col-span-1 lg:col-span-2">
+          <label className="block text-slate-500 text-sm font-medium">Roles</label>
           <Select
             isMulti
             name="roles"
@@ -161,7 +174,7 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
             <span className="text-sm text-red-500">{errorBag.roles[0]}</span>
           ) : null}
         </div>
-        <div className="flex col-span-2 justify-end">
+        <div className="flex col-span-1 lg:col-span-2 justify-end">
           <button
             type="button"
             className="mr-2 px-4 py-2 rounded bg-gray-200 hover:bg-gray-300"

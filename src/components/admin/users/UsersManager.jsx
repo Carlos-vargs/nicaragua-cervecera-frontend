@@ -54,7 +54,6 @@ const UsersManager = () => {
       {
         pending: 'Creando usuario...',
         success: 'Usuario creado correctamente',
-        error: 'Error creando usuario',
       }
     );
     setCreateModalOpen(false);
