@@ -78,7 +78,9 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
         {/* Nombre */}
         <div className="col-span-1">
           <label className="block">
-            <span className="text-sm font-medium text-slate-500">Nombre</span>
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Nombre
+            </span>
             <span className="relative mt-1.5 flex">
               <input
                 className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.name ? 'border-red-500' : form.name ? 'border-green-600' : 'border-slate-300'}`}
@@ -98,7 +100,9 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
         {/* Email */}
         <div className="col-span-1">
           <label className="block">
-            <span className="text-sm font-medium text-slate-500">Correo electrónico</span>
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Correo electrónico
+            </span>
             <span className="relative mt-1.5 flex">
               <input
                 className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.email ? 'border-red-500' : form.email ? 'border-green-600' : 'border-slate-300'}`}
@@ -120,7 +124,9 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
         {/* Contraseña */}
         <div className="col-span-1">
           <label className="block">
-            <span className="text-sm font-medium text-slate-500">Contraseña</span>
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Contraseña
+            </span>
             <span className="relative mt-1.5 flex">
               <input
                 className={`peer w-full rounded-lg border bg-transparent px-3 py-2 pr-10 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.password ? 'border-red-500' : form.password ? 'border-green-600' : 'border-slate-300'}`}
@@ -150,7 +156,9 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
         </div>
         {/* Roles */}
         <div className="col-span-1 lg:col-span-2">
-          <label className="block text-slate-500 text-sm font-medium">Roles</label>
+          <label className="block text-slate-500 text-sm font-medium after:content-['*'] after:ml-0.5 after:text-red-500">
+            Roles
+          </label>
           <Select
             isMulti
             name="roles"

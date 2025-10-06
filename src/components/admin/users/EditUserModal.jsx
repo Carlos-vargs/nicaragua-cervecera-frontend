@@ -77,40 +77,58 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
 
   return (
     <Modal open={open} onClose={handleClose} title="Editar usuario" size="4xl">
-      <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Nombre */}
         <div className="col-span-1">
-          <label className="block text-sm font-medium">Nombre</label>
-          <input
-            type="text"
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.name ? 'border-red-500' : form.name ? 'border-green-600' : 'border-gray-300'}`}
-            placeholder="Nombre"
-            required
-          />
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Nombre
+            </span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.name ? 'border-red-500' : form.name ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="Nombre"
+                type="text"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                required
+                inputMode="text"
+                autoComplete="name"
+              />
+            </span>
+          </label>
           {errorBag.name ? <span className="text-sm text-red-500">{errorBag.name[0]}</span> : null}
         </div>
         {/* Email */}
         <div className="col-span-1">
-          <label className="block text-sm font-medium">Correo electrónico</label>
-          <input
-            type="email"
-            name="email"
-            value={form.email}
-            onChange={handleChange}
-            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.email ? 'border-red-500' : form.email ? 'border-green-600' : 'border-gray-300'}`}
-            placeholder="Correo electrónico"
-            required
-          />
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Correo electrónico
+            </span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.email ? 'border-red-500' : form.email ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="Correo electrónico"
+                type="email"
+                name="email"
+                value={form.email}
+                onChange={handleChange}
+                required
+                inputMode="email"
+                autoComplete="email"
+              />
+            </span>
+          </label>
           {errorBag.email ? (
             <span className="text-sm text-red-500">{errorBag.email[0]}</span>
           ) : null}
         </div>
         {/* Roles */}
-        <div className="col-span-2">
-          <label className="block text-sm font-medium">Roles</label>
+        <div className="col-span-1 lg:col-span-2">
+          <label className="block text-slate-500 text-sm font-medium after:content-['*'] after:ml-0.5 after:text-red-500">
+            Roles
+          </label>
           <Select
             isMulti
             name="roles"
@@ -125,7 +143,7 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
             styles={{
               control: (base, state) => ({
                 ...base,
-                borderColor: errorBag.roles ? '#ef4444' : form.roles.length ? '#16a34a' : '#d1d5db', // border-red-500 or border-green-600
+                borderColor: errorBag.roles ? '#ef4444' : form.roles.length ? '#16a34a' : '#d1d5db',
                 boxShadow: 'none',
               }),
             }}
@@ -134,18 +152,18 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
             <span className="text-sm text-red-500">{errorBag.roles[0]}</span>
           ) : null}
         </div>
-        <div className="col-span-2 flex justify-end space-x-2">
+        <div className="flex col-span-1 lg:col-span-2 justify-end">
           <button
             type="button"
+            className="mr-2 px-4 py-2 rounded bg-gray-200 hover:bg-gray-300"
             onClick={handleClose}
-            className="px-4 py-2 rounded bg-gray-200"
             disabled={loading}
           >
             Cancelar
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded bg-custom-gold text-custom-brown"
+            className="px-4 py-2 rounded bg-custom-gold text-white hover:bg-custom-brown"
             disabled={loading}
           >
             {loading ? 'Guardando...' : 'Guardar'}
