@@ -78,6 +78,7 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
                   id="email"
                   name="email"
                   type="email"
+                  inputMode="email"
                   required
                   className="block w-full bg-white pl-10 pr-3 py-3 border border-gray-300 placeholder-custom-gray text-custom-black rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold focus:border-custom-gold"
                   placeholder="Correo electrónico"
@@ -99,6 +100,8 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
                   id="password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
+                  inputMode="text"
+                  autoComplete="current-password"
                   required
                   className="block w-full bg-white pl-10 pr-10 py-3 border border-gray-300 placeholder-custom-gray text-custom-black rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold focus:border-custom-gold"
                   placeholder="Contraseña"
@@ -108,7 +111,7 @@ const LoginForm = ({ onLogin, isAuthenticated }) => {
                 <button
                   type="button"
                   tabIndex={-1}
-                  title='Cambiar visibilidad de la contraseña'
+                  title="Cambiar visibilidad de la contraseña"
                   className="absolute cursor-pointer inset-y-0 right-0 pr-3 flex items-center text-custom-gray focus:outline-none"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
