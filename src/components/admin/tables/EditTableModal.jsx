@@ -20,7 +20,7 @@ const EditTableModal = ({ open, onClose, table, onSave }) => {
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={`Editar mesa`} size="medium">
+    <Modal open={open} onClose={onClose} title={`Editar mesa`} size="lg">
       <form onSubmit={handleSubmit}>
         <div>
           <label className="block text-sm font-medium text-gray-700">Código</label>
@@ -28,7 +28,7 @@ const EditTableModal = ({ open, onClose, table, onSave }) => {
             type="text"
             className="mt-1 block w-full border border-gray-300 rounded-md p-2"
             value={code}
-            onChange={e => setCode(e.target.value)}
+            onChange={(e) => setCode(e.target.value)}
             required
           />
         </div>
@@ -37,7 +37,7 @@ const EditTableModal = ({ open, onClose, table, onSave }) => {
           <select
             className="mt-1 block w-full border border-gray-300 rounded-md p-2"
             value={state}
-            onChange={e => setState(e.target.value)}
+            onChange={(e) => setState(e.target.value)}
             required
           >
             <option value="Disponible">Disponible</option>
@@ -45,7 +45,7 @@ const EditTableModal = ({ open, onClose, table, onSave }) => {
             <option value="Reservada">Reservada</option>
           </select>
         </div>
-  <div className="flex justify-end space-x-2 mt-6">
+        <div className="flex justify-end space-x-2 mt-6">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded bg-gray-200">
             Cancelar
           </button>

@@ -1,10 +1,13 @@
-import React from 'react';
+import PropTypes from 'prop-types';
 
 const SIZE_MAP = {
-  small: 'max-w-md',
-  medium: 'max-w-lg',
-  large: 'max-w-4xl',
-  extralarge: 'max-w-7xl',
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
+  '4xl': 'max-w-4xl',
+  '7xl': 'max-w-7xl',
 };
 
 const Modal = ({
@@ -69,6 +72,14 @@ const Modal = ({
       </div>
     </div>
   );
+};
+Modal.propTypes = {
+  open: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
+  onClose: PropTypes.func,
+  size: PropTypes.oneOf(['small', 'medium', 'large', 'extralarge']),
+  title: PropTypes.node,
+  children: PropTypes.node,
+  footer: PropTypes.node,
 };
 
 export default Modal;

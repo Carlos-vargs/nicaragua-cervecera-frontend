@@ -4,7 +4,7 @@ import Modal from '../../Modal';
 
 const DeleteProductModal = ({ open, onClose, product, onDelete }) => {
   return (
-    <Modal open={open} onClose={onClose} title="Eliminar producto" size="small">
+    <Modal open={open} onClose={onClose} title="Eliminar producto" size="md">
       <div className="space-y-4">
         <div className="p-4 md:p-5 text-center">
           <CircleAlert className="mx-auto mb-4 text-gray-400 w-12 h-12" />
@@ -16,7 +16,7 @@ const DeleteProductModal = ({ open, onClose, product, onDelete }) => {
         <div className="flex justify-end space-x-2">
           <button
             type="button"
-            onClick={() => onDelete && onDelete(product )}
+            onClick={() => onDelete && onDelete(product)}
             className="text-white bg-red-600 hover:bg-red-800 focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-lg text-sm inline-flex items-center px-5 py-2.5 text-center"
           >
             Si, Estoy Seguro

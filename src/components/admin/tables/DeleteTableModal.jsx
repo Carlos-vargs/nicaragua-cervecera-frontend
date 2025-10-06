@@ -5,7 +5,7 @@ import Modal from '../../Modal';
 const DeleteTableModal = ({ open, onClose, table, onDelete }) => {
   const state = table?.state;
   return (
-    <Modal open={open} onClose={onClose} title="Eliminar mesa" size="small">
+    <Modal open={open} onClose={onClose} title="Eliminar mesa" size="md">
       <div className="space-y-4">
         <div className="p-4 md:p-5 text-center">
           <CircleAlert className="mx-auto mb-4 text-gray-400 w-12 h-12" />

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import Modal from '../../Modal';
 import api from '../../../services/axios';
@@ -12,10 +11,11 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
     table_id: order?.table?.id || '',
     status: order?.status || 'Pendiente',
     notes: order?.notes || '',
-    products: order?.products?.map(p => ({
-      id: String(p.product_id),
-      quantity: p.quantity
-    })) || [],
+    products:
+      order?.products?.map((p) => ({
+        id: String(p.product_id),
+        quantity: p.quantity,
+      })) || [],
   });
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState('');
@@ -23,11 +23,7 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
   useEffect(() => {
     if (open) {
       setLoading(true);
-      Promise.all([
-        api.get('/users'),
-        api.get('/tables'),
-        api.get('/products')
-      ])
+      Promise.all([api.get('/users'), api.get('/tables'), api.get('/products')])
         .then(([usersRes, tablesRes, productsRes]) => {
           setUsers(usersRes.data.data || []);
           setTables(tablesRes.data.data || []);
@@ -48,10 +44,11 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
       table_id: order?.table?.id || '',
       status: order?.status || 'Pendiente',
       notes: order?.notes || '',
-      products: order?.products?.map(p => ({
-        id: String(p.product_id),
-        quantity: p.quantity
-      })) || [],
+      products:
+        order?.products?.map((p) => ({
+          id: String(p.product_id),
+          quantity: p.quantity,
+        })) || [],
     });
   }, [order]);
 
@@ -69,7 +66,7 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
     } else {
       setForm((prev) => ({
         ...prev,
-        products: prev.products.filter(p => p.id !== id),
+        products: prev.products.filter((p) => p.id !== id),
       }));
     }
   };
@@ -77,7 +74,7 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
   const handleQuantityChange = (id, quantity) => {
     setForm((prev) => ({
       ...prev,
-      products: prev.products.map(p => p.id === id ? { ...p, quantity } : p),
+      products: prev.products.map((p) => (p.id === id ? { ...p, quantity } : p)),
     }));
   };
 
@@ -85,15 +82,15 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
     e.preventDefault();
     setFormError('');
     // El payload debe coincidir con el formato esperado por la API
-    const productsPayload = form.products.map(p => {
-      const prod = products.find(prod => String(prod.id) === p.id);
+    const productsPayload = form.products.map((p) => {
+      const prod = products.find((prod) => String(prod.id) === p.id);
       const price = prod ? Number(prod.price) : 0;
       const quantity = Number(p.quantity);
       return {
         product_id: Number(p.id),
         price,
         quantity,
-        total: price * quantity
+        total: price * quantity,
       };
     });
     onSave({
@@ -101,13 +98,13 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
       table_id: parseInt(form.table_id, 10),
       status: form.status,
       notes: form.notes,
-      products: productsPayload
+      products: productsPayload,
     });
     onClose();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Editar Orden" size="small">
+    <Modal open={open} onClose={onClose} title="Editar Orden" size="md">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-sm font-medium text-custom-black mb-1">Usuario</label>
@@ -120,8 +117,10 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
             disabled={loading}
           >
             <option value="">Selecciona un usuario</option>
-            {users.map(user => (
-              <option key={user.id} value={user.id}>{user.name}</option>
+            {users.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.name}
+              </option>
             ))}
           </select>
         </div>
@@ -136,8 +135,10 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
             disabled={loading}
           >
             <option value="">Selecciona una mesa</option>
-            {tables.map(table => (
-              <option key={table.id} value={table.id}>{table.code}</option>
+            {tables.map((table) => (
+              <option key={table.id} value={table.id}>
+                {table.code}
+              </option>
             ))}
           </select>
         </div>
@@ -159,24 +160,26 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
         <div>
           <label className="block text-sm font-medium text-custom-black mb-1">Productos</label>
           <div className="grid grid-cols-1 gap-2 max-h-64 overflow-y-auto border rounded-lg p-2 bg-white">
-            {products.map(product => {
-              const selected = form.products.find(p => p.id === String(product.id));
+            {products.map((product) => {
+              const selected = form.products.find((p) => p.id === String(product.id));
               return (
                 <div key={product.id} className="flex items-center space-x-2 cursor-pointer">
                   <input
                     type="checkbox"
                     value={product.id}
                     checked={!!selected}
-                    onChange={e => handleProductChange(String(product.id), e.target.checked)}
+                    onChange={(e) => handleProductChange(String(product.id), e.target.checked)}
                     disabled={loading}
                   />
-                  <span>{product.name} <span className="text-xs text-gray-500">${product.price}</span></span>
+                  <span>
+                    {product.name} <span className="text-xs text-gray-500">${product.price}</span>
+                  </span>
                   {selected && (
                     <input
                       type="number"
                       min={1}
                       value={selected.quantity}
-                      onChange={e => handleQuantityChange(String(product.id), e.target.value)}
+                      onChange={(e) => handleQuantityChange(String(product.id), e.target.value)}
                       className="w-16 px-2 py-1 border rounded focus:outline-none focus:ring-2 focus:ring-custom-gold"
                       style={{ marginLeft: '8px' }}
                       disabled={loading}
@@ -200,8 +203,16 @@ const EditOrderModal = ({ open, onClose, order, onSave }) => {
         </div>
         {formError && <p className="text-red-500 text-xs mt-1">{formError}</p>}
         <div className="flex justify-end">
-          <button type="button" onClick={onClose} className="mr-2 px-4 py-2 rounded bg-gray-200 text-custom-black">Cancelar</button>
-          <button type="submit" className="px-4 py-2 rounded bg-custom-gold text-custom-brown">Guardar</button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="mr-2 px-4 py-2 rounded bg-gray-200 text-custom-black"
+          >
+            Cancelar
+          </button>
+          <button type="submit" className="px-4 py-2 rounded bg-custom-gold text-custom-brown">
+            Guardar
+          </button>
         </div>
       </form>
     </Modal>
