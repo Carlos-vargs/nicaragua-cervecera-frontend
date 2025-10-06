@@ -12,7 +12,8 @@ const initialForm = {
 const EditUserModal = ({ open, onClose, user, onSave }) => {
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [errorBag, setErrorBag] = useState({});
+  const [generalError, setGeneralError] = useState('');
   const [rolesOptions, setRolesOptions] = useState([]);
 
   useEffect(() => {
@@ -22,6 +23,8 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
       email: user?.email || '',
       roles: user?.roles ? user.roles.map((r) => (typeof r === 'string' ? r : r.name)) : [],
     });
+    setErrorBag({});
+    setGeneralError('');
     const fetchRoles = async () => {
       try {
         const { data: payload = [] } = await axiosClient.get('/roles');
@@ -48,25 +51,34 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError('');
+    setErrorBag({});
+    setGeneralError('');
     try {
       await onSave(form);
       onClose();
     } catch (err) {
-      setError(err.message || 'Error al guardar usuario');
+      // Espera que el error tenga la forma { message, errors }
+      if (err.response && err.response.data && err.response.data.errors) {
+        setErrorBag(err.response.data.errors);
+        setGeneralError(err.response.data.message || 'Error al guardar usuario');
+      } else {
+        setGeneralError(err.message || 'Error al guardar usuario');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const handleClose = () => {
-    setError('');
+    setErrorBag({});
+    setGeneralError('');
     onClose();
   };
 
   return (
-    <Modal open={open} onClose={handleClose} title="Editar usuario" size="medium">
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <Modal open={open} onClose={handleClose} title="Editar usuario" size="4xl">
+      <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
+        {/* Nombre */}
         <div>
           <label className="block text-sm font-medium">Nombre</label>
           <input
@@ -74,10 +86,13 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
             name="name"
             value={form.name}
             onChange={handleChange}
-            className="mt-1 block w-full border rounded px-3 py-2"
+            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.name ? 'border-red-500' : form.name ? 'border-green-600' : 'border-gray-300'}`}
+            placeholder="Nombre"
             required
           />
+          {errorBag.name ? <span className="text-sm text-red-500">{errorBag.name[0]}</span> : null}
         </div>
+        {/* Email */}
         <div>
           <label className="block text-sm font-medium">Correo electrónico</label>
           <input
@@ -85,11 +100,16 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
             name="email"
             value={form.email}
             onChange={handleChange}
-            className="mt-1 block w-full border rounded px-3 py-2"
+            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.email ? 'border-red-500' : form.email ? 'border-green-600' : 'border-gray-300'}`}
+            placeholder="Correo electrónico"
             required
           />
+          {errorBag.email ? (
+            <span className="text-sm text-red-500">{errorBag.email[0]}</span>
+          ) : null}
         </div>
-        <div>
+        {/* Roles */}
+        <div className="col-span-2">
           <label className="block text-sm font-medium">Roles</label>
           <Select
             isMulti
@@ -102,10 +122,19 @@ const EditUserModal = ({ open, onClose, user, onSave }) => {
             placeholder="Selecciona uno o más roles"
             isLoading={rolesOptions.length === 0}
             noOptionsMessage={() => 'No hay roles disponibles'}
+            styles={{
+              control: (base, state) => ({
+                ...base,
+                borderColor: errorBag.roles ? '#ef4444' : form.roles.length ? '#16a34a' : '#d1d5db', // border-red-500 or border-green-600
+                boxShadow: 'none',
+              }),
+            }}
           />
+          {errorBag.roles ? (
+            <span className="text-sm text-red-500">{errorBag.roles[0]}</span>
+          ) : null}
         </div>
-        {error && <div className="text-red-500 text-sm">{error}</div>}
-        <div className="flex justify-end space-x-2">
+        <div className="col-span-2 flex justify-end space-x-2">
           <button
             type="button"
             onClick={handleClose}
