@@ -6,7 +6,6 @@ const RestoreUserModal = ({ open, onClose, user, onRestore }) => {
   return (
     <Modal open={open} title="Restaurar usuario" onClose={onClose}>
       <div>
-        <h2 className="text-xl font-bold mb-4">Restaurar usuario</h2>
         <p className="mb-6">
           ¿Estás seguro que deseas restaurar al usuario{' '}
           <span className="font-semibold">{user.name}</span>?
