@@ -7,7 +7,9 @@ import { useDebounce } from 'use-debounce';
 import EditUserModal from './EditUserModal';
 import DeleteUserModal from './DeleteUserModal';
 import UsersTable from './UsersTable';
+
 import RestoreUserModal from './RestoreUserModal';
+import CreateUserModal from './CreateUserModal';
 
 const UsersManager = () => {
   const [users, setUsers] = useState([]);
@@ -20,7 +22,43 @@ const UsersManager = () => {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [restoreModalOpen, setRestoreModalOpen] = useState(false);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
+  const [rolesOptions, setRolesOptions] = useState([]);
+
+  // Obtener roles para el select del modal de creación
+  useEffect(() => {
+    const fetchRoles = async () => {
+      try {
+        const { data } = await axiosClient.get('/roles');
+        setRolesOptions(data?.data || []);
+      } catch (err) {
+        setRolesOptions([]);
+      }
+    };
+    fetchRoles();
+  }, []);
+
+  // Handler para crear usuario
+  const handleCreateUser = async (form) => {
+    await toast.promise(
+      (async () => {
+        await axiosClient.post('/users', {
+          name: form.name,
+          email: form.email,
+          password: form.password,
+          roles: form.roles,
+        });
+        await getUsers();
+      })(),
+      {
+        pending: 'Creando usuario...',
+        success: 'Usuario creado correctamente',
+        error: 'Error creando usuario',
+      }
+    );
+    setCreateModalOpen(false);
+  };
 
   /**
    * Función para obtener la lista de usuarios.
@@ -74,8 +112,20 @@ const UsersManager = () => {
   };
 
   // Placeholder para guardar y eliminar
-  const handleSaveUser = () => {
-    // Aquí lógica para guardar cambios
+  const handleSaveUser = async (form) => {
+    if (!selectedUser) return;
+    // Lógica para guardar usuario editado
+    await toast.promise(
+      (async () => {
+        await axiosClient.put(`/users/${selectedUser.id}`, form);
+        await getUsers();
+      })(),
+      {
+        pending: 'Guardando usuario...',
+        success: 'Usuario guardado correctamente',
+        error: 'Error guardando usuario',
+      }
+    );
     handleCloseEdit();
   };
 
@@ -120,7 +170,10 @@ const UsersManager = () => {
           <h2 className="text-3xl font-bold text-custom-black">Gestión de Usuarios</h2>
           <p className="text-custom-gray">Gestiona los usuarios del sistema y sus roles</p>
         </div>
-        <button className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors">
+        <button
+          className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors"
+          onClick={() => setCreateModalOpen(true)}
+        >
           <Plus className="w-4 h-4" />
           <span>Añadir Usuario</span>
         </button>
@@ -148,6 +201,14 @@ const UsersManager = () => {
           onRestore={handleRestore}
         />
       </div>
+
+      {/* Modal para crear usuario */}
+      <CreateUserModal
+        open={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        onCreate={handleCreateUser}
+        rolesOptions={rolesOptions}
+      />
 
       {/* Modal para editar usuario */}
       <EditUserModal
