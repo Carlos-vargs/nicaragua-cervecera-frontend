@@ -13,7 +13,7 @@ const SIZE_MAP = {
 const Modal = ({
   open = () => {},
   onClose = () => {},
-  size = 'medium',
+  size = 'md',
   title,
   children,
   footer,
@@ -32,7 +32,7 @@ const Modal = ({
       className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center w-full p-4 overflow-x-hidden overflow-y-auto md:inset-0 h-full max-h-full bg-black/40"
       onClick={handleOverlayClick}
     >
-      <div className={`relative w-full ${SIZE_MAP[size] || SIZE_MAP.medium} max-h-full`}>
+      <div className={`relative w-full ${SIZE_MAP[size] || SIZE_MAP.md} max-h-full`}>
         <div className="relative bg-white rounded-lg shadow-sm ">
           {/* Header */}
           <div className="flex items-center justify-between p-4 md:p-5 border-b rounded-t border-gray-200">
@@ -76,7 +76,7 @@ const Modal = ({
 Modal.propTypes = {
   open: PropTypes.oneOfType([PropTypes.bool, PropTypes.func]),
   onClose: PropTypes.func,
-  size: PropTypes.oneOf(['small', 'medium', 'large', 'extralarge']),
+  size: PropTypes.oneOf(['sm', 'md', 'lg', 'xl', '2xl', '4xl', '7xl']),
   title: PropTypes.node,
   children: PropTypes.node,
   footer: PropTypes.node,
