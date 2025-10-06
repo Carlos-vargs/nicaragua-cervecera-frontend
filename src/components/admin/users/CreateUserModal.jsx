@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import Select from 'react-select';
 import axiosClient from '../../../services/axios';
 import Modal from '../../Modal';
@@ -16,6 +17,7 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
   const [loading, setLoading] = useState(false);
   const [errorBag, setErrorBag] = useState({});
   const [rolesOptions, setRolesOptions] = useState([]);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -108,16 +110,27 @@ const CreateUserModal = ({ open, onClose, onCreate }) => {
         {/* Contraseña */}
         <div>
           <label className="block text-sm font-medium">Contraseña</label>
-          <input
-            type="password"
-            name="password"
-            value={form.password}
-            onChange={handleChange}
-            className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 ${errorBag.password ? 'border-red-500' : form.password ? 'border-green-600' : 'border-gray-300'}`}
-            required
-            placeholder="Contraseña"
-            inputMode="text"
-          />
+          <div className="relative">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              name="password"
+              value={form.password}
+              onChange={handleChange}
+              className={`form-input w-full rounded-lg border bg-transparent px-3 py-2 pr-10 placeholder:text-slate-400/70 ${errorBag.password ? 'border-red-500' : form.password ? 'border-green-600' : 'border-gray-300'}`}
+              required
+              placeholder="Contraseña"
+              inputMode="text"
+            />
+            <button
+              type="button"
+              tabIndex={-1}
+              className="absolute cursor-pointer right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+            </button>
+          </div>
           {errorBag.password ? (
             <span className="text-sm text-red-500">{errorBag.password[0]}</span>
           ) : null}
