@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import OrdersTable from './OrdersTable';
 import CreateOrderModal from './CreateOrderModal';
 import DeleteOrderModal from './DeleteOrderModal';
@@ -87,11 +87,17 @@ const OrdersManager = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold text-custom-black">Orders Management</h2>
-          <p className="text-custom-gray">Track and manage customer orders</p>
+          <h2 className="text-3xl font-bold text-custom-black">Gestión de Órdenes</h2>
+          <p className="text-custom-gray">Rastrea y gestiona las órdenes de los clientes</p>
         </div>
-        <button onClick={() => setCreateModalOpen(true)} className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors">
+        <button
+          type="button"
+          title="Crear Orden"
+          onClick={() => setCreateModalOpen(true)}
+          className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors"
+        >
           <span>Crear Orden</span>
+          <Plus className="w-4 h-4" />
         </button>
       </div>
       <div className="bg-custom-white rounded-lg shadow-md">
@@ -100,7 +106,7 @@ const OrdersManager = () => {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-custom-gray w-5 h-5" />
             <input
               type="text"
-              placeholder="Search orders..."
+              placeholder="Buscar órdenes..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
@@ -114,12 +120,12 @@ const OrdersManager = () => {
           onEdit={handleEdit}
           onDelete={handleDelete}
         />
-      <EditOrderModal
-        open={editModalOpen}
-        onClose={handleCloseEdit}
-        order={selectedOrder}
-        onSave={handleSaveOrder}
-      />
+        <EditOrderModal
+          open={editModalOpen}
+          onClose={handleCloseEdit}
+          order={selectedOrder}
+          onSave={handleSaveOrder}
+        />
       </div>
       <CreateOrderModal
         open={createModalOpen}
