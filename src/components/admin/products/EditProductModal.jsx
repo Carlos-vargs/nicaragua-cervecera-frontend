@@ -2,17 +2,31 @@ import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import Modal from '../../Modal';
 import { toast } from 'react-toastify';
+import Select from 'react-select';
+
+const typeOptions = [
+  { value: 'comida', label: 'Comida' },
+  { value: 'bebida', label: 'Bebida' },
+];
+const discountTypeOptions = [
+  { value: 'percentage', label: 'Porcentaje' },
+  { value: 'fixed', label: 'Fijo' },
+];
+
+const initialForm = {
+  name: '',
+  description: '',
+  price: '',
+  stock: '',
+  type: '',
+  discount_type: '',
+  discount_value: '',
+};
 
 const EditProductModal = ({ open, onClose, product, onSave }) => {
-  const [form, setForm] = useState({
-    name: '',
-    description: '',
-    price: '',
-    stock: '',
-    type: '',
-    discount_type: '',
-    discount_value: '',
-  });
+  const [form, setForm] = useState(initialForm);
+  const [errorBag, setErrorBag] = useState({});
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (product) {
@@ -25,60 +39,74 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
         discount_type: product.discount_type || '',
         discount_value: product.discount_value || '',
       });
+      setErrorBag({});
     } else {
-      setForm({
-        name: '',
-        description: '',
-        price: '',
-        stock: '',
-        type: '',
-        discount_type: '',
-        discount_value: '',
-      });
+      setForm(initialForm);
+      setErrorBag({});
     }
   }, [product, open]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleTypeChange = (selectedOption) => {
+    setForm((prev) => ({ ...prev, type: selectedOption ? selectedOption.value : '' }));
+    if (!selectedOption) {
+      setErrorBag((prev) => ({ ...prev, type: ['Debes seleccionar un tipo de producto.'] }));
+    } else {
+      setErrorBag((prev) => {
+        const { type, ...rest } = prev;
+        return rest;
+      });
+    }
+  };
+
+  const handleDiscountTypeChange = (selectedOption) => {
+    setForm((prev) => ({ ...prev, discount_type: selectedOption ? selectedOption.value : '' }));
+    if (selectedOption && !form.discount_value) {
+      setErrorBag((prev) => ({
+        ...prev,
+        discount_value: ['Debes ingresar un valor de descuento.'],
+      }));
+    } else {
+      setErrorBag((prev) => {
+        const { discount_value, ...rest } = prev;
+        return rest;
+      });
+    }
+    if (!selectedOption && form.discount_value) {
+      setErrorBag((prev) => ({
+        ...prev,
+        discount_type: ['Debes seleccionar un tipo de descuento.'],
+      }));
+    } else {
+      setErrorBag((prev) => {
+        const { discount_type, ...rest } = prev;
+        return rest;
+      });
+    }
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    //  Validaciones de campos obligatorios
-    if (!form.name.trim()) {
-      toast.error('El nombre del producto es obligatorio.');
-      return;
+    setLoading(true);
+    setErrorBag({});
+    try {
+      await onSave(form);
+      setErrorBag({});
+      onClose();
+    } catch (err) {
+      if (err.response && err.response.data && err.response.data.errors) {
+        setErrorBag(err.response.data.errors);
+        toast.error(err.response.data.message || 'Error al guardar el producto');
+      } else {
+        toast.error(err.message || 'Error al guardar el producto');
+      }
+    } finally {
+      setLoading(false);
     }
-
-    if (!form.price || isNaN(form.price) || Number(form.price) <= 0) {
-      toast.error('El precio debe ser un número válido mayor que 0.');
-      return;
-    }
-
-    if (!form.stock || isNaN(form.stock) || Number(form.stock) < 0) {
-      toast.error('El stock debe ser un número válido mayor o igual a 0.');
-      return;
-    }
-
-    if (!form.type) {
-      toast.error('Debes seleccionar un tipo de producto (Comida o Bebida).');
-      return;
-    }
-
-    if (form.discount_type && !form.discount_value) {
-      toast.error('Debes ingresar un valor de descuento cuando seleccionas un tipo de descuento.');
-      return;
-    }
-
-    if (!form.discount_type && form.discount_value) {
-      toast.error('Debes seleccionar un tipo de descuento cuando ingresas un valor de descuento.');
-      return;
-    }
-
-    // Si todo está bien
-    onSave(form);
   };
 
   return (
@@ -86,98 +114,200 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
       open={open}
       onClose={onClose}
       title={product ? 'Editar producto' : 'Añadir producto'}
-      size="large"
+      size="4xl"
     >
       <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="flex flex-col">
-          <label className="block text-sm font-medium text-gray-700">Nombre</label>
-          <input
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            placeholder="Nombre"
-            className="border p-2 rounded"
-          />
+        {/* Nombre */}
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Nombre
+            </span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.name ? 'border-red-500' : form.name ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="Nombre"
+                type="text"
+                name="name"
+                value={form.name}
+                onChange={handleChange}
+                required
+                inputMode="text"
+                autoComplete="off"
+              />
+            </span>
+          </label>
+          {errorBag.name ? <span className="text-sm text-red-500">{errorBag.name[0]}</span> : null}
         </div>
-
-        <div className="flex flex-col">
-          <label className="block text-sm font-medium text-gray-700">Precio</label>
-          <input
-            name="price"
-            value={form.price}
-            onChange={handleChange}
-            placeholder="Precio"
-            type="number"
-            step="0.01"
-            className="border p-2 rounded"
-          />
+        {/* Precio */}
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Precio
+            </span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.price ? 'border-red-500' : form.price ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="Precio"
+                type="number"
+                name="price"
+                value={form.price}
+                onChange={handleChange}
+                required
+                min={0.01}
+                step="0.01"
+                autoComplete="off"
+              />
+            </span>
+          </label>
+          {errorBag.price ? (
+            <span className="text-sm text-red-500">{errorBag.price[0]}</span>
+          ) : null}
         </div>
-        <div className="flex flex-col">
-          <label className="block text-sm font-medium text-gray-700">Stock</label>
-          <input
-            name="stock"
-            value={form.stock}
-            onChange={handleChange}
-            placeholder="Stock"
-            type="number"
-            className="border p-2 rounded"
-          />
+        {/* Stock */}
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Stock
+            </span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.stock ? 'border-red-500' : form.stock ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="Stock"
+                type="number"
+                name="stock"
+                value={form.stock}
+                onChange={handleChange}
+                required
+                min={0}
+                autoComplete="off"
+              />
+            </span>
+          </label>
+          {errorBag.stock ? (
+            <span className="text-sm text-red-500">{errorBag.stock[0]}</span>
+          ) : null}
         </div>
-        <div className="flex flex-col">
-          <label className="block text-sm font-medium text-gray-700">Tipo</label>
-          <select
+        {/* Tipo */}
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Tipo
+            </span>
+          </label>
+          <Select
             name="type"
-            value={form.type}
-            onChange={handleChange}
-            placeholder="Tipo"
-            className="border p-2 rounded"
-          >
-            <option value="">Selecciona tipo de producto</option>
-            <option value="comida">Comida</option>
-            <option value="bebida">Bebida</option>
-          </select>
+            options={typeOptions}
+            value={typeOptions.find((opt) => opt.value === form.type) || null}
+            onChange={handleTypeChange}
+            className="mt-1"
+            classNamePrefix="select"
+            placeholder="Selecciona tipo de producto"
+            isClearable={false}
+            styles={{
+              control: (base) => ({
+                ...base,
+                borderColor: errorBag.type ? '#ef4444' : form.type ? '#16a34a' : '#d1d5db',
+                boxShadow: 'none',
+              }),
+              valueContainer: (base) => ({
+                ...base,
+                padding: '5px 8px',
+              }),
+            }}
+            noOptionsMessage={() => 'No hay tipos disponibles'}
+          />
+          {errorBag.type ? <span className="text-sm text-red-500">{errorBag.type[0]}</span> : null}
         </div>
-        <div className="flex flex-col">
-          <label className="block text-sm font-medium text-gray-700">Tipo de Descuento</label>
-          <select
+        {/* Tipo de Descuento */}
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500">Tipo de Descuento</span>
+          </label>
+          <Select
             name="discount_type"
-            value={form.discount_type}
-            onChange={handleChange}
-            className="border p-2 rounded"
-          >
-            <option value="">Selecciona tipo</option>
-            <option value="percentage">Porcentaje</option>
-            <option value="fixed">Fijo</option>
-          </select>
-        </div>
-        <div className="flex flex-col">
-          <label className="block text-sm font-medium text-gray-700">Valor de Descuento</label>
-          <input
-            name="discount_value"
-            value={form.discount_value}
-            onChange={handleChange}
-            placeholder="Valor de Descuento"
-            type="number"
-            step="0.01"
-            className="border p-2 rounded"
+            options={discountTypeOptions}
+            value={discountTypeOptions.find((opt) => opt.value === form.discount_type) || null}
+            onChange={handleDiscountTypeChange}
+            className="mt-1"
+            classNamePrefix="select"
+            placeholder="Selecciona tipo"
+            isClearable={true}
+            styles={{
+              control: (base) => ({
+                ...base,
+                borderColor: errorBag.discount_type
+                  ? '#ef4444'
+                  : form.discount_type
+                    ? '#16a34a'
+                    : '#d1d5db',
+                boxShadow: 'none',
+              }),
+              valueContainer: (base) => ({
+                ...base,
+                padding: '5px 8px',
+              }),
+            }}
+            noOptionsMessage={() => 'No hay tipos disponibles'}
           />
+          {errorBag.discount_type ? (
+            <span className="text-sm text-red-500">{errorBag.discount_type[0]}</span>
+          ) : null}
         </div>
-        <div className="flex flex-col md:col-span-2">
-          <label className="block text-sm font-medium text-gray-700">Descripción</label>
-          <textarea
-            name="description"
-            value={form.description}
-            onChange={handleChange}
-            placeholder="Descripción"
-            className="border p-2 rounded"
-          />
+        {/* Valor de Descuento */}
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500">Valor de Descuento</span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.discount_value ? 'border-red-500' : form.discount_value ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="Valor de Descuento"
+                type="number"
+                name="discount_value"
+                value={form.discount_value}
+                onChange={handleChange}
+                min={0}
+                step="0.01"
+                autoComplete="off"
+              />
+            </span>
+          </label>
+          {errorBag.discount_value ? (
+            <span className="text-sm text-red-500">{errorBag.discount_value[0]}</span>
+          ) : null}
+        </div>
+        {/* Descripción */}
+        <div className="col-span-1 md:col-span-2">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500">Descripción</span>
+            <span className="relative mt-1.5 flex">
+              <textarea
+                className="peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 border-slate-300"
+                placeholder="Descripción"
+                name="description"
+                value={form.description}
+                onChange={handleChange}
+                rows={2}
+                autoComplete="off"
+              />
+            </span>
+          </label>
         </div>
         <div className="md:col-span-3 flex justify-end gap-2 mt-4">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded bg-gray-200">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300"
+            disabled={loading}
+          >
             Cancelar
           </button>
-          <button type="submit" className="px-4 py-2 rounded bg-custom-gold text-custom-brown">
-            Guardar
+          <button
+            type="submit"
+            className="px-4 py-2 rounded bg-custom-gold text-white hover:bg-custom-brown"
+            disabled={loading}
+          >
+            {loading ? 'Guardando...' : 'Guardar'}
           </button>
         </div>
       </form>
