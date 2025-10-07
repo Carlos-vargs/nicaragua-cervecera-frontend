@@ -1,74 +1,144 @@
 import React, { useState } from 'react';
 import Modal from '../../Modal';
+import Select from 'react-select';
+import { toast } from 'react-toastify';
+
+const stateOptions = [
+  { value: 'Disponible', label: 'Disponible' },
+  { value: 'Ocupada', label: 'Ocupada' },
+  { value: 'Reservada', label: 'Reservada' },
+];
+
+const initialForm = {
+  code: '',
+  state: stateOptions[0].value,
+};
 
 const CreateTableModal = ({ open, onClose, onCreate }) => {
-  const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState('');
-  const [state, setState] = useState('Disponible');
+  const [form, setForm] = useState(initialForm);
+  const [errorBag, setErrorBag] = useState({});
+  const [loading, setLoading] = useState(false);
 
-  const handleCodeChange = (e) => {
-    let value = e.target.value.toUpperCase();
-    if (value.length === 0) {
-      setCode('');
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    if (name === 'code') {
+      let val = value.toUpperCase().slice(0, 4);
+      setForm((prev) => ({ ...prev, [name]: val }));
+      // Validación reactiva
+      if (val.length === 0 || /^T\d{0,3}$/.test(val)) {
+        setErrorBag((prev) => {
+          const { code, ...rest } = prev;
+          return rest;
+        });
+      } else {
+        setErrorBag((prev) => ({
+          ...prev,
+          code: ['El código debe tener el formato T001, T002, T123'],
+        }));
+      }
       return;
     }
-    // Solo permitir formato T y hasta 3 dígitos
-    if (!/^T\d{0,3}$/.test(value)) {
-      return;
-    }
-    setCode(value);
+    setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleStateChange = (selectedOption) => {
+    setForm((prev) => ({ ...prev, state: selectedOption ? selectedOption.value : '' }));
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const codeRegex = /^T\d{3}$/;
-    if (!codeRegex.test(code.trim())) {
-      setCodeError('El código debe tener el formato T001, T002, T123');
-      return;
+    setLoading(true);
+    setErrorBag({});
+    try {
+      await onCreate({ code: form.code.trim(), state: form.state });
+      setForm(initialForm);
+      setErrorBag({});
+      onClose();
+    } catch (err) {
+      if (err.response && err.response.data && err.response.data.errors) {
+        setErrorBag(err.response.data.errors);
+        toast.error(err.response.data.message || 'Error al crear mesa');
+      } else {
+        toast.error(err.message || 'Error al crear mesa');
+      }
+    } finally {
+      setLoading(false);
     }
-    setCodeError('');
-    onCreate({ code: code.trim(), state });
-    setCode('');
-    setState('Disponible');
+  };
+
+  const handleClose = () => {
+    setForm(initialForm);
+    setErrorBag({});
+    onClose();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Crear Mesa" size="md">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-custom-black mb-1">Código de mesa</label>
-          <input
-            type="text"
-            value={code}
-            onChange={handleCodeChange}
-            className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold ${codeError ? 'border-red-500' : ''}`}
-            required
-            placeholder="Ejemplo: T001, T002, T123"
+    <Modal open={open} onClose={handleClose} title="Crear Mesa" size="lg">
+      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4">
+        {/* Código de mesa */}
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Código de mesa
+            </span>
+            <span className="relative mt-1.5 flex">
+              <input
+                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.code ? 'border-red-500' : form.code ? 'border-green-600' : 'border-slate-300'}`}
+                placeholder="T000"
+                type="text"
+                name="code"
+                value={form.code}
+                onChange={handleChange}
+                maxLength={4}
+                inputMode="text"
+                autoComplete="off"
+              />
+            </span>
+          </label>
+          {errorBag.code ? <span className="text-sm text-red-500">{errorBag.code[0]}</span> : null}
+        </div>
+        {/* Estado */}
+        <div className="col-span-1">
+          <label className="block text-slate-500 text-sm font-medium after:content-['*'] after:ml-0.5 after:text-red-500">
+            Estado
+          </label>
+          <Select
+            name="state"
+            options={stateOptions}
+            value={stateOptions.find((opt) => opt.value === form.state) || null}
+            onChange={handleStateChange}
+            className="mt-1"
+            classNamePrefix="select"
+            placeholder="Selecciona el estado"
+            isClearable={false}
+            styles={{
+              control: (base, state) => ({
+                ...base,
+                borderColor: errorBag.state ? '#ef4444' : form.state ? '#16a34a' : '#d1d5db',
+                boxShadow: 'none',
+              }),
+            }}
+            noOptionsMessage={() => 'No hay estados disponibles'}
           />
-          {codeError && <p className="text-red-500 text-xs mt-1">{codeError}</p>}
+          {errorBag.state ? (
+            <span className="text-sm text-red-500">{errorBag.state[0]}</span>
+          ) : null}
         </div>
-        <div>
-          <label className="block text-sm font-medium text-custom-black mb-1">Estado</label>
-          <select
-            value={state}
-            onChange={(e) => setState(e.target.value)}
-            className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-custom-gold"
-          >
-            <option value="Disponible">Disponible</option>
-            <option value="Ocupada">Ocupada</option>
-            <option value="Reservada">Reservada</option>
-          </select>
-        </div>
-        <div className="flex justify-end">
+        <div className="flex col-span-1 justify-end">
           <button
             type="button"
-            onClick={onClose}
-            className="mr-2 px-4 py-2 rounded bg-gray-200 text-custom-black"
+            className="mr-2 px-4 py-2 rounded bg-gray-200 hover:bg-gray-300"
+            onClick={handleClose}
+            disabled={loading}
           >
             Cancelar
           </button>
-          <button type="submit" className="px-4 py-2 rounded bg-custom-gold text-custom-brown">
-            Crear
+          <button
+            type="submit"
+            className="px-4 py-2 rounded bg-custom-gold text-white hover:bg-custom-brown"
+            disabled={loading}
+          >
+            {loading ? 'Creando...' : 'Crear'}
           </button>
         </div>
       </form>

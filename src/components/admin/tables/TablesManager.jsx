@@ -69,14 +69,13 @@ const TablesManager = () => {
       (async () => {
         await api.put(`/tables/${table.id}`, {
           code: table.code,
-          state: table.state
+          state: table.state,
         });
         await getTables();
       })(),
       {
         pending: 'Actualizando mesa...',
         success: 'Mesa actualizada correctamente',
-        error: 'Error actualizando mesa',
       }
     );
     handleCloseEdit();
@@ -109,12 +108,10 @@ const TablesManager = () => {
       {
         pending: 'Creando mesa...',
         success: 'Mesa creada correctamente',
-        error: 'Error creando mesa',
       }
     );
     handleCloseCreate();
   };
-
 
   return (
     <div className="space-y-6">
@@ -123,7 +120,10 @@ const TablesManager = () => {
           <h2 className="text-3xl font-bold text-custom-black">Gestión de Mesas</h2>
           <p className="text-custom-gray">Gestiona las mesas del restaurante</p>
         </div>
-        <button onClick={() => setCreateModalOpen(true)} className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors">
+        <button
+          onClick={() => setCreateModalOpen(true)}
+          className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors"
+        >
           <Plus className="w-4 h-4" />
           <span>Añadir Mesa</span>
         </button>
