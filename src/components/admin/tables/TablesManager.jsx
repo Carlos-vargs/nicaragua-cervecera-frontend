@@ -121,11 +121,13 @@ const TablesManager = () => {
           <p className="text-custom-gray">Gestiona las mesas del restaurante</p>
         </div>
         <button
+          type="button"
+          title="Añadir Mesa"
           onClick={() => setCreateModalOpen(true)}
           className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors"
         >
-          <Plus className="w-4 h-4" />
           <span>Añadir Mesa</span>
+          <Plus className="w-4 h-4" />
         </button>
       </div>
 

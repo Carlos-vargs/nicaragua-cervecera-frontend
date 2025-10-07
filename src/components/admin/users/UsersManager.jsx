@@ -170,11 +170,13 @@ const UsersManager = () => {
           <p className="text-custom-gray">Gestiona los usuarios del sistema y sus roles</p>
         </div>
         <button
-          className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors"
+          type="button"
+          title="Añadir Usuario"
+          className="bg-custom-gold cursor-pointer hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors"
           onClick={() => setCreateModalOpen(true)}
         >
-          <Plus className="w-4 h-4" />
           <span>Añadir Usuario</span>
+          <Plus className="w-4 h-4" />
         </button>
       </div>
 

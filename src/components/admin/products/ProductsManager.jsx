@@ -73,7 +73,6 @@ const ProductsManager = () => {
         {
           pending: 'Actualizando producto...',
           success: 'Producto actualizado',
-          error: 'Error actualizando producto',
         }
       );
     } else {
@@ -86,7 +85,6 @@ const ProductsManager = () => {
         {
           pending: 'Creando producto...',
           success: 'Producto creado',
-          error: 'Error creando producto',
         }
       );
     }
@@ -118,14 +116,16 @@ const ProductsManager = () => {
           <p className="text-custom-gray">Gestiona los productos del sistema</p>
         </div>
         <button
+          type="button"
+          title="Añadir Producto"
           className="bg-custom-gold hover:bg-custom-gold-light text-custom-brown px-4 py-2 rounded-lg font-medium flex items-center space-x-2 transition-colors"
           onClick={() => {
             setSelectedProduct(null);
             setEditModalOpen(true);
           }}
         >
-          <Plus className="w-4 h-4" />
           <span>Añadir Producto</span>
+          <Plus className="w-4 h-4" />
         </button>
       </div>
 
