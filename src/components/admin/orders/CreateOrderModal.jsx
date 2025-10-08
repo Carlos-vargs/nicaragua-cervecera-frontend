@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect } from 'react';
-import { X, Search, Plus, Minus, ShoppingCart, Trash2, Check, Edit2 } from 'lucide-react';
+import { Search, Plus, ShoppingCart } from 'lucide-react';
 import Modal from '../../Modal';
 import axiosClient from '../../../services/axios';
 import Select from 'react-select';
 import PropTypes from 'prop-types';
 import { toast } from 'react-toastify';
+import { ORDER_STATUSES, normalizeOrderStatus } from '../../../constants/orders';
 import VariantModal from './VariantModal';
 
 const MOCK_PRODUCTS = [
@@ -101,7 +102,8 @@ const MOCK_PRODUCTS = [
     ],
   },
 ];
-const STATUSES = ['Pendiente', 'En Proceso', 'Completada'];
+// Using unified backend-enforced statuses. We still normalize any legacy values when needed.
+const STATUSES = ORDER_STATUSES;
 
 export default function CreateOrderModal({ open = false, onClose, onCreate }) {
   const [selectedTable, setSelectedTable] = useState('');
@@ -341,7 +343,7 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
                           (opt) => opt.value === selectedStatus
                         ) || null
                       }
-                      onChange={(opt) => setSelectedStatus(opt ? opt.value : '')}
+                      onChange={(opt) => setSelectedStatus(opt ? normalizeOrderStatus(opt.value) : '')}
                       className="w-full"
                       classNamePrefix="select"
                       placeholder="Selecciona estado"
