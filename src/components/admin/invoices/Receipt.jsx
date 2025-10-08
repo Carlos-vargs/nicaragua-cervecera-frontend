@@ -108,8 +108,7 @@ const Receipt = () => {
                         {item.selectedVariants.map((variant, idx) => (
                           <div key={`${item.id}-${variant.groupName}-${idx}`} className="ml-1">
                             • {variant.groupName}: {variant.optionName}
-                            {variant.variant?.price > 0 &&
-                              ` (+C$${variant.variant.price.toFixed(2)})`}
+                            {variant.variant?.price > 0 && ` (+C$${variant.variant.price})`}
                           </div>
                         ))}
                       </div>

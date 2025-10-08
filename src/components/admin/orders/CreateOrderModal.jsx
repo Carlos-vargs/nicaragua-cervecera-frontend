@@ -119,7 +119,7 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
   const [editingItem, setEditingItem] = useState(null);
 
   const filteredProducts = useMemo(() => {
-    const source = false ? products : MOCK_PRODUCTS;
+    const source = products.length ? products : MOCK_PRODUCTS;
     return source.filter((product) =>
       (product.name || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
@@ -419,18 +419,20 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
                     </div>
 
                     <div className="p-4">
-                      <h4 className="font-semibold text-slate-800 mb-1 line-clamp-1">
-                        {product.name}
-                      </h4>
-                      {product.description && (
-                        <p className="text-xs h-8 text-slate-600 mb-2 line-clamp-2">
-                          {product.description}
-                        </p>
-                      )}
+                      <div className="h-14">
+                        <h4 className="font-semibold text-slate-800 mb-1 line-clamp-1">
+                          {product.name}
+                        </h4>
+                        {product.description && (
+                          <p className="text-xs h-8 text-slate-600 mb-2 line-clamp-2">
+                            {product.description}
+                          </p>
+                        )}
+                      </div>
 
                       <div className="flex h-11 flex-col items-start justify-between my-3">
                         <span className="text-xl font-bold text-custom-brown">
-                          ${product.price.toFixed(2)}
+                          ${product.price}
                         </span>
                         {product.variants && product.variants.length > 0 && (
                           <span className="text-xs text-custom-brown font-medium">
@@ -517,7 +519,7 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
                             {item.product.name}
                           </p>
                           <p className="text-xs text-slate-600">
-                            ${item.product.price.toFixed(2)} × {item.quantity}
+                            ${item.product.price} × {item.quantity}
                           </p>
                         </div>
                         <div className="flex flex-col items-end gap-2">
