@@ -37,6 +37,7 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
       try {
         const res = await axiosClient.get(`/orders/${order.id}`);
         if (!active) return;
+        console.log({ res });
         const data = res.data?.data || res.data || {};
         if (data.table?.id) setSelectedTable(data.table.id);
         if (data.status) setSelectedStatus(normalizeOrderStatus(data.status));
@@ -203,17 +204,33 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
 
   const handleSubmit = async () => {
     if (!selectedTable || orderItems.length === 0) return;
-    const productsPayload = orderItems.map((item) => {
-      const prod = products.find((p) => String(p.id) === String(item.product.id));
-      const price = prod ? Number(prod.price) : Number(item.product.price || 0);
-      const quantity = Number(item.quantity);
-      return {
-        product_id: Number(item.product.id),
-        price,
-        quantity,
-        total: price * quantity,
-      };
-    });
+    // Validate product ids before building payload
+    const invalid = orderItems.find(
+      (it) => it?.product?.id === undefined || it?.product?.id === null || it?.product?.id === ''
+    );
+    if (invalid) {
+      toast.error('Hay un producto sin ID válido, recarga los productos antes de guardar.');
+      return;
+    }
+    const productsPayload = orderItems
+      .map((item) => {
+        const resolvedId = item.product?.id;
+        if (resolvedId === undefined || resolvedId === null || resolvedId === '') return null;
+        const prod = products.find((p) => String(p.id) === String(resolvedId));
+        const price = prod ? Number(prod.price) : Number(item.product.price || 0);
+        const quantity = Number(item.quantity);
+        return {
+          product_id: Number(resolvedId),
+          price,
+          quantity,
+          total: price * quantity,
+        };
+      })
+      .filter(Boolean);
+    if (!productsPayload.length) {
+      toast.error('No hay productos válidos para guardar.');
+      return;
+    }
     const payload = {
       table_id: Number(selectedTable),
       status: selectedStatus,
@@ -243,20 +260,26 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
     setNotes(order?.notes || '');
     // Keep order items when closing? For clarity, reset to original order
     if (order?.products && products.length) {
-      const mapped = order.products.map((p) => {
-        const prod = products.find((prod) => String(prod.id) === String(p.product_id));
-        const productObj = prod || {
-          id: p.product_id,
-          name: p.name || `Producto ${p.product_id}`,
-          price: p.price,
-        };
-        return {
-          product: productObj,
-          quantity: p.quantity,
-          selectedVariants: p.variants || [],
-          itemId: `${productObj.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        };
-      });
+      const mapped = order.products
+        .map((p) => {
+          const baseId = p.product_id ?? p.id ?? p.product?.id;
+          if (baseId === undefined || baseId === null || baseId === '') return null;
+          const prod = products.find((prod) => String(prod.id) === String(baseId));
+          const productObj = prod || {
+            id: baseId,
+            name: p.name || p.product?.name || `Producto ${baseId}`,
+            price: p.price || p.product?.price || 0,
+            image: p.image || p.product?.image,
+            variants: p.product?.variants || p.variants,
+          };
+          return {
+            product: productObj,
+            quantity: p.quantity,
+            selectedVariants: p.variants || [],
+            itemId: `${productObj.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          };
+        })
+        .filter(Boolean);
       setOrderItems(mapped);
     }
     setSearchTerm('');
