@@ -3,6 +3,14 @@ import PropTypes from 'prop-types';
 import Modal from '../../Modal';
 import { toast } from 'react-toastify';
 import Select from 'react-select';
+import { FilePond, registerPlugin } from 'react-filepond';
+import 'filepond/dist/filepond.min.css';
+import FilePondPluginImagePreview from 'filepond-plugin-image-preview';
+import 'filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css';
+import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
+import FilePondPluginFileValidateSize from 'filepond-plugin-file-validate-size';
+import FilePondUploader from '../../FilePondUploader';
+import axiosClient from '../../../services/axios';
 
 const typeOptions = [
   { value: 'comida', label: 'Comida' },
@@ -11,6 +19,10 @@ const typeOptions = [
 const discountTypeOptions = [
   { value: 'percentage', label: 'Porcentaje' },
   { value: 'fixed', label: 'Fijo' },
+];
+const currencyOptions = [
+  { value: 'NIO', label: 'NIO' },
+  { value: 'USD', label: 'USD' },
 ];
 
 const initialForm = {
@@ -21,12 +33,21 @@ const initialForm = {
   type: '',
   discount_type: '',
   discount_value: '',
+  currency: 'NIO',
 };
+
+registerPlugin(
+  FilePondPluginImagePreview,
+  FilePondPluginFileValidateType,
+  FilePondPluginFileValidateSize
+);
 
 const EditProductModal = ({ open, onClose, product, onSave }) => {
   const [form, setForm] = useState(initialForm);
   const [errorBag, setErrorBag] = useState({});
   const [loading, setLoading] = useState(false);
+  const [files, setFiles] = useState([]);
+  const [existingImages, setExistingImages] = useState([]);
 
   useEffect(() => {
     if (product) {
@@ -38,13 +59,39 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
         type: product.type || '',
         discount_type: product.discount_type || '',
         discount_value: product.discount_value || '',
+        currency: product.currency || 'NIO',
       });
+      setExistingImages(product.images || []);
       setErrorBag({});
     } else {
       setForm(initialForm);
+      setFiles([]);
+      setExistingImages([]);
       setErrorBag({});
     }
   }, [product, open]);
+
+  useEffect(() => {
+    if (!open) {
+      setFiles([]); // reset al cerrar
+    }
+  }, [open]);
+
+  // Si abrimos el modal de edición y no tenemos imágenes cargadas, obtener el detalle del producto
+  useEffect(() => {
+    const fetchProduct = async () => {
+      if (open && product?.id && (!product.images || product.images.length === 0)) {
+        try {
+          const { data } = await axiosClient.get(`/products/${product.id}`);
+          const payload = data?.data || {};
+          setExistingImages(payload.images || []);
+        } catch {
+          // Silencioso: si falla, simplemente no mostramos imágenes
+        }
+      }
+    };
+    fetchProduct();
+  }, [open, product]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -58,6 +105,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
     } else {
       setErrorBag((prev) => {
         const { type, ...rest } = prev;
+        void type;
         return rest;
       });
     }
@@ -73,6 +121,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
     } else {
       setErrorBag((prev) => {
         const { discount_value, ...rest } = prev;
+        void discount_value;
         return rest;
       });
     }
@@ -84,6 +133,20 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
     } else {
       setErrorBag((prev) => {
         const { discount_type, ...rest } = prev;
+        void discount_type;
+        return rest;
+      });
+    }
+  };
+
+  const handleCurrencyChange = (selectedOption) => {
+    setForm((prev) => ({ ...prev, currency: selectedOption ? selectedOption.value : '' }));
+    if (!selectedOption) {
+      setErrorBag((prev) => ({ ...prev, currency: ['Debes seleccionar una moneda.'] }));
+    } else {
+      setErrorBag((prev) => {
+        const { currency, ...rest } = prev;
+        void currency;
         return rest;
       });
     }
@@ -94,7 +157,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
     setLoading(true);
     setErrorBag({});
     try {
-      await onSave(form);
+      await onSave({ ...form, __files: files.map((f) => f.file) });
       setErrorBag({});
       onClose();
     } catch (err) {
@@ -139,6 +202,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
           </label>
           {errorBag.name ? <span className="text-sm text-red-500">{errorBag.name[0]}</span> : null}
         </div>
+
         {/* Precio */}
         <div className="col-span-1">
           <label className="block">
@@ -164,6 +228,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
             <span className="text-sm text-red-500">{errorBag.price[0]}</span>
           ) : null}
         </div>
+
         {/* Stock */}
         <div className="col-span-1">
           <label className="block">
@@ -188,6 +253,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
             <span className="text-sm text-red-500">{errorBag.stock[0]}</span>
           ) : null}
         </div>
+
         {/* Tipo */}
         <div className="col-span-1">
           <label className="block">
@@ -219,6 +285,41 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
           />
           {errorBag.type ? <span className="text-sm text-red-500">{errorBag.type[0]}</span> : null}
         </div>
+
+        {/* Moneda */}
+        <div className="col-span-1">
+          <label className="block">
+            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
+              Moneda
+            </span>
+          </label>
+          <Select
+            name="currency"
+            options={currencyOptions}
+            value={currencyOptions.find((opt) => opt.value === form.currency) || null}
+            onChange={handleCurrencyChange}
+            className="mt-1"
+            classNamePrefix="select"
+            placeholder="Selecciona moneda"
+            isClearable={false}
+            styles={{
+              control: (base) => ({
+                ...base,
+                borderColor: errorBag.currency ? '#ef4444' : form.currency ? '#16a34a' : '#d1d5db',
+                boxShadow: 'none',
+              }),
+              valueContainer: (base) => ({
+                ...base,
+                padding: '5px 8px',
+              }),
+            }}
+            noOptionsMessage={() => 'No hay monedas disponibles'}
+          />
+          {errorBag.currency ? (
+            <span className="text-sm text-red-500">{errorBag.currency[0]}</span>
+          ) : null}
+        </div>
+
         {/* Tipo de Descuento */}
         <div className="col-span-1">
           <label className="block">
@@ -254,6 +355,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
             <span className="text-sm text-red-500">{errorBag.discount_type[0]}</span>
           ) : null}
         </div>
+
         {/* Valor de Descuento */}
         <div className="col-span-1">
           <label className="block">
@@ -276,6 +378,10 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
             <span className="text-sm text-red-500">{errorBag.discount_value[0]}</span>
           ) : null}
         </div>
+
+        <div></div>
+        <div></div>
+
         {/* Descripción */}
         <div className="col-span-1 md:col-span-2">
           <label className="block">
@@ -292,6 +398,68 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
               />
             </span>
           </label>
+        </div>
+        {/* Imágenes / Archivos */}
+        <div className="col-span-1 md:col-span-3">
+          <label className="block mb-1">
+            <span className="text-sm font-medium text-slate-500">Imágenes</span>
+          </label>
+          {/* Modo creación: adjuntamos imágenes en el submit del producto */}
+          {!product?.id ? (
+            <>
+              <FilePond
+                files={files}
+                onupdatefiles={setFiles}
+                allowMultiple={true}
+                maxFiles={10}
+                name="files"
+                labelIdle='Arrastra y suelta tus imágenes o <span class="filepond--label-action">Explora</span>'
+                acceptedFileTypes={[
+                  'image/png',
+                  'image/jpeg',
+                  'image/jpg',
+                  'image/gif',
+                  'image/webp',
+                ]}
+                allowFileTypeValidation
+                allowFileSizeValidation
+                maxFileSize="5MB"
+                labelMaxFileSizeExceeded="El archivo es muy grande"
+                labelMaxFileSize="Tamaño máximo: 5MB"
+                labelFileTypeNotAllowed="Tipo de archivo no soportado"
+                fileValidateTypeLabelExpectedTypes="Se esperan: {allTypes}"
+                credits={false}
+              />
+              {errorBag['files'] ? (
+                <span className="text-sm text-red-500">{errorBag['files'][0]}</span>
+              ) : null}
+              {errorBag['files.*'] ? (
+                <span className="text-sm text-red-500">{errorBag['files.*'][0]}</span>
+              ) : null}
+            </>
+          ) : (
+            // Modo edición: usamos endpoint /uploads para adjuntar nuevas imágenes y mostramos existentes
+            <FilePondUploader
+              files={existingImages}
+              readOnly={false}
+              deleteFile={false}
+              gridColumns={7}
+              uploadableId={product.id}
+              uploadableType={'App\\Models\\Product'}
+              acceptedFileTypes={['image/jpeg', 'image/png', 'image/webp', 'image/gif']}
+              onFileUploaded={(upload) => {
+                if (upload && upload.id) {
+                  const img = {
+                    id: upload.id,
+                    name: upload.name,
+                    type: upload.type,
+                    url: upload.url,
+                  };
+                  setExistingImages((prev) => [img, ...prev]);
+                }
+              }}
+            />
+          )}
         </div>
         <div className="md:col-span-3 flex justify-end gap-2 mt-4">
           <button
@@ -321,6 +489,7 @@ EditProductModal.propTypes = {
   open: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   product: PropTypes.shape({
+    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     name: PropTypes.string,
     description: PropTypes.string,
     price: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
@@ -328,6 +497,16 @@ EditProductModal.propTypes = {
     type: PropTypes.string,
     discount_type: PropTypes.string,
     discount_value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    currency: PropTypes.string,
+    files: PropTypes.array, // opcional si en el futuro cargamos existentes
+    images: PropTypes.arrayOf(
+      PropTypes.shape({
+        id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+        name: PropTypes.string,
+        type: PropTypes.string,
+        url: PropTypes.string,
+      })
+    ),
   }),
   onSave: PropTypes.func.isRequired,
 };
