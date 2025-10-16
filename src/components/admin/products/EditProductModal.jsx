@@ -1,16 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useDebounce } from 'use-debounce';
 import PropTypes from 'prop-types';
 import Modal from '../../Modal';
 import { toast } from 'react-toastify';
 import Select from 'react-select';
-import { FilePond, registerPlugin } from 'react-filepond';
-import 'filepond/dist/filepond.min.css';
-import FilePondPluginImagePreview from 'filepond-plugin-image-preview';
-import 'filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css';
-import FilePondPluginFileValidateType from 'filepond-plugin-file-validate-type';
-import FilePondPluginFileValidateSize from 'filepond-plugin-file-validate-size';
 import FilePondUploader from '../../FilePondUploader';
 import axiosClient from '../../../services/axios';
+import { getVariants, createVariant } from '../../../services/variants';
+import { Plus, Tag, Search, X, Check } from 'lucide-react';
 
 const typeOptions = [
   { value: 'comida', label: 'Comida' },
@@ -36,18 +33,19 @@ const initialForm = {
   currency: 'NIO',
 };
 
-registerPlugin(
-  FilePondPluginImagePreview,
-  FilePondPluginFileValidateType,
-  FilePondPluginFileValidateSize
-);
-
 const EditProductModal = ({ open, onClose, product, onSave }) => {
   const [form, setForm] = useState(initialForm);
   const [errorBag, setErrorBag] = useState({});
   const [loading, setLoading] = useState(false);
-  const [files, setFiles] = useState([]);
-  const [existingImages, setExistingImages] = useState([]);
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  // Variantes
+  const [allVariants, setAllVariants] = useState([]);
+  const [selectedVariantIds, setSelectedVariantIds] = useState([]);
+  const [newVariantName, setNewVariantName] = useState('');
+  const [newVariantPrice, setNewVariantPrice] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showNewVariantForm, setShowNewVariantForm] = useState(false);
+  const [debouncedVariantSearch] = useDebounce(searchQuery, 400);
 
   useEffect(() => {
     if (product) {
@@ -61,37 +59,65 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
         discount_value: product.discount_value || '',
         currency: product.currency || 'NIO',
       });
-      setExistingImages(product.images || []);
+
+      setSelectedVariantIds(product.variants ? product.variants.map((v) => v.id) : []);
+      setSelectedFiles(product.uploads ? product.uploads.map((f) => f.id) : []);
       setErrorBag({});
     } else {
       setForm(initialForm);
-      setFiles([]);
-      setExistingImages([]);
       setErrorBag({});
+      setSelectedVariantIds([]);
+      setNewVariantName('');
+      setNewVariantPrice('');
     }
   }, [product, open]);
-
-  useEffect(() => {
-    if (!open) {
-      setFiles([]); // reset al cerrar
-    }
-  }, [open]);
 
   // Si abrimos el modal de edición y no tenemos imágenes cargadas, obtener el detalle del producto
   useEffect(() => {
     const fetchProduct = async () => {
-      if (open && product?.id && (!product.images || product.images.length === 0)) {
+      if (open && product?.id && (!product.uploads || product.uploads.length === 0)) {
         try {
           const { data } = await axiosClient.get(`/products/${product.id}`);
           const payload = data?.data || {};
-          setExistingImages(payload.images || []);
+          if (Array.isArray(payload.variants)) {
+            setSelectedVariantIds(payload.variants.map((v) => v.id));
+          }
         } catch {
-          // Silencioso: si falla, simplemente no mostramos imágenes
+          toast.error('No se pudo cargar el detalle del producto desde el servidor');
         }
       }
     };
     fetchProduct();
   }, [open, product]);
+
+  // Cargar catálogo de variantes al abrir
+  useEffect(() => {
+    const loadAll = async () => {
+      try {
+        const list = await getVariants();
+        const arr = Array.isArray(list) ? list : [];
+        setAllVariants(arr);
+      } catch {
+        console.log('No se pudieron cargar las variantes desde el servidor');
+      }
+    };
+    if (open) loadAll();
+  }, [open]);
+
+  // Buscar variantes en el servidor cuando cambia la búsqueda
+  useEffect(() => {
+    const search = async () => {
+      try {
+        if (!open) return;
+        const q = (debouncedVariantSearch || '').trim();
+        const list = !q ? await getVariants() : await getVariants({ search: q });
+        setAllVariants(Array.isArray(list) ? list : []);
+      } catch {
+        toast.error('No se pudieron cargar las variantes desde el servidor');
+      }
+    };
+    search();
+  }, [open, debouncedVariantSearch]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -157,7 +183,13 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
     setLoading(true);
     setErrorBag({});
     try {
-      await onSave({ ...form, __files: files.map((f) => f.file) });
+      const payload = {
+        ...form,
+        files: selectedFiles,
+        variants: selectedVariantIds,
+      };
+
+      await onSave(payload);
       setErrorBag({});
       onClose();
     } catch (err) {
@@ -172,311 +204,518 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
     }
   };
 
+  // Crear variante (no editable, solo crear o seleccionar)
+  const addVariant = async () => {
+    if (!newVariantName.trim()) return;
+    try {
+      const created = await createVariant({
+        name: newVariantName.trim(),
+        price_modifier: newVariantPrice,
+        currency: form.currency || 'NIO',
+      });
+      // Mostrar inmediatamente si coincide con la búsqueda actual (o si no hay búsqueda)
+      const q = (searchQuery || '').trim().toLowerCase();
+      if (!q || (created.name || '').toLowerCase().includes(q)) {
+        setAllVariants((prev) => [created, ...prev]);
+      }
+      setSelectedVariantIds((prev) => [...new Set([...(prev || []), created.id])]);
+      setNewVariantName('');
+      setNewVariantPrice('');
+      toast.success('Variante creada');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'No se pudo crear la variante');
+    }
+  };
+
+  // Helpers para la UI de variantes (nuevo diseño)
+  const isVariantSelected = (id) => selectedVariantIds.includes(id);
+
+  const toggleVariant = (variant) => {
+    setSelectedVariantIds((prev) =>
+      prev.includes(variant.id) ? prev.filter((vid) => vid !== variant.id) : [...prev, variant.id]
+    );
+  };
+
+  const removeVariant = (id) => {
+    setSelectedVariantIds((prev) => prev.filter((vid) => vid !== id));
+  };
+
+  const addCustomVariant = async () => {
+    if (!newVariantName.trim()) return;
+    await addVariant();
+    setShowNewVariantForm(false);
+  };
+
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={product ? 'Editar producto' : 'Añadir producto'}
-      size="4xl"
+      size="7xl"
     >
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Nombre */}
-        <div className="col-span-1">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
-              Nombre
-            </span>
-            <span className="relative mt-1.5 flex">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* Contenido */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Columna Izquierda - Info Básica */}
+          <div className="space-y-5">
+            {/* Nombre */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Nombre <span className="text-red-500">*</span>
+              </label>
               <input
-                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.name ? 'border-red-500' : form.name ? 'border-green-600' : 'border-slate-300'}`}
-                placeholder="Nombre"
                 type="text"
                 name="name"
                 value={form.name}
                 onChange={handleChange}
+                placeholder="Nombre del producto"
+                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all ${
+                  errorBag.name ? 'border-red-500' : 'border-slate-300'
+                }`}
                 required
-                inputMode="text"
                 autoComplete="off"
               />
-            </span>
-          </label>
-          {errorBag.name ? <span className="text-sm text-red-500">{errorBag.name[0]}</span> : null}
-        </div>
+              {errorBag.name && <p className="text-red-500 text-xs mt-1">{errorBag.name[0]}</p>}
+            </div>
 
-        {/* Precio */}
-        <div className="col-span-1">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
-              Precio
-            </span>
-            <span className="relative mt-1.5 flex">
-              <input
-                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.price ? 'border-red-500' : form.price ? 'border-green-600' : 'border-slate-300'}`}
-                placeholder="Precio"
-                type="number"
-                name="price"
-                value={form.price}
-                onChange={handleChange}
-                required
-                min={0.01}
-                step="0.01"
-                autoComplete="off"
-              />
-            </span>
-          </label>
-          {errorBag.price ? (
-            <span className="text-sm text-red-500">{errorBag.price[0]}</span>
-          ) : null}
-        </div>
+            {/* Precio y Moneda */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Precio <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 font-medium">
+                    $
+                  </span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    name="price"
+                    value={form.price}
+                    onChange={handleChange}
+                    placeholder="0.00"
+                    className={`w-full pl-8 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all ${
+                      errorBag.price ? 'border-red-500' : 'border-slate-300'
+                    }`}
+                    autoComplete="off"
+                    required
+                  />
+                </div>
+                {errorBag.price && <p className="text-red-500 text-xs mt-1">{errorBag.price[0]}</p>}
+              </div>
 
-        {/* Stock */}
-        <div className="col-span-1">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
-              Stock
-            </span>
-            <span className="relative mt-1.5 flex">
-              <input
-                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.stock ? 'border-red-500' : form.stock ? 'border-green-600' : 'border-slate-300'}`}
-                placeholder="Stock"
-                type="number"
-                name="stock"
-                value={form.stock}
-                onChange={handleChange}
-                required
-                min={0}
-                autoComplete="off"
-              />
-            </span>
-          </label>
-          {errorBag.stock ? (
-            <span className="text-sm text-red-500">{errorBag.stock[0]}</span>
-          ) : null}
-        </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Moneda <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  name="currency"
+                  options={currencyOptions}
+                  value={currencyOptions.find((opt) => opt.value === form.currency) || null}
+                  onChange={handleCurrencyChange}
+                  className="mt-1"
+                  classNamePrefix="select"
+                  placeholder="Selecciona moneda"
+                  isClearable={false}
+                  styles={{
+                    control: (base) => ({
+                      ...base,
+                      borderColor: errorBag.currency
+                        ? '#ef4444'
+                        : form.currency
+                          ? '#d1d5db'
+                          : '#d1d5db',
+                      boxShadow: 'none',
+                    }),
+                    valueContainer: (base) => ({
+                      ...base,
+                      padding: '5px 8px',
+                    }),
+                  }}
+                  noOptionsMessage={() => 'No hay monedas disponibles'}
+                />
+                {errorBag.currency && (
+                  <p className="text-red-500 text-xs mt-1">{errorBag.currency[0]}</p>
+                )}
+              </div>
+            </div>
 
-        {/* Tipo */}
-        <div className="col-span-1">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
-              Tipo
-            </span>
-          </label>
-          <Select
-            name="type"
-            options={typeOptions}
-            value={typeOptions.find((opt) => opt.value === form.type) || null}
-            onChange={handleTypeChange}
-            className="mt-1"
-            classNamePrefix="select"
-            placeholder="Selecciona tipo de producto"
-            isClearable={false}
-            styles={{
-              control: (base) => ({
-                ...base,
-                borderColor: errorBag.type ? '#ef4444' : form.type ? '#16a34a' : '#d1d5db',
-                boxShadow: 'none',
-              }),
-              valueContainer: (base) => ({
-                ...base,
-                padding: '5px 8px',
-              }),
-            }}
-            noOptionsMessage={() => 'No hay tipos disponibles'}
-          />
-          {errorBag.type ? <span className="text-sm text-red-500">{errorBag.type[0]}</span> : null}
-        </div>
+            {/* Stock y Tipo */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Stock <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  name="stock"
+                  min={0}
+                  value={form.stock}
+                  onChange={handleChange}
+                  placeholder="0"
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all ${
+                    errorBag.stock ? 'border-red-500' : 'border-slate-300'
+                  }`}
+                  autoComplete="off"
+                  required
+                />
+                {errorBag.stock && <p className="text-red-500 text-xs mt-1">{errorBag.stock[0]}</p>}
+              </div>
 
-        {/* Moneda */}
-        <div className="col-span-1">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-500 after:content-['*'] after:ml-0.5 after:text-red-500">
-              Moneda
-            </span>
-          </label>
-          <Select
-            name="currency"
-            options={currencyOptions}
-            value={currencyOptions.find((opt) => opt.value === form.currency) || null}
-            onChange={handleCurrencyChange}
-            className="mt-1"
-            classNamePrefix="select"
-            placeholder="Selecciona moneda"
-            isClearable={false}
-            styles={{
-              control: (base) => ({
-                ...base,
-                borderColor: errorBag.currency ? '#ef4444' : form.currency ? '#16a34a' : '#d1d5db',
-                boxShadow: 'none',
-              }),
-              valueContainer: (base) => ({
-                ...base,
-                padding: '5px 8px',
-              }),
-            }}
-            noOptionsMessage={() => 'No hay monedas disponibles'}
-          />
-          {errorBag.currency ? (
-            <span className="text-sm text-red-500">{errorBag.currency[0]}</span>
-          ) : null}
-        </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Tipo <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  name="type"
+                  options={typeOptions}
+                  value={typeOptions.find((opt) => opt.value === form.type) || null}
+                  onChange={handleTypeChange}
+                  className="mt-1"
+                  classNamePrefix="select"
+                  placeholder="Selecciona tipo de producto"
+                  isClearable={false}
+                  styles={{
+                    control: (base) => ({
+                      ...base,
+                      borderColor: errorBag.type ? '#ef4444' : form.type ? '#d1d5db' : '#d1d5db',
+                      boxShadow: 'none',
+                    }),
+                    valueContainer: (base) => ({
+                      ...base,
+                      padding: '5px 8px',
+                    }),
+                  }}
+                  noOptionsMessage={() => 'No hay tipos disponibles'}
+                />
+                {errorBag.type && <p className="text-red-500 text-xs mt-1">{errorBag.type[0]}</p>}
+              </div>
+            </div>
 
-        {/* Tipo de Descuento */}
-        <div className="col-span-1">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-500">Tipo de Descuento</span>
-          </label>
-          <Select
-            name="discount_type"
-            options={discountTypeOptions}
-            value={discountTypeOptions.find((opt) => opt.value === form.discount_type) || null}
-            onChange={handleDiscountTypeChange}
-            className="mt-1"
-            classNamePrefix="select"
-            placeholder="Selecciona tipo"
-            isClearable={true}
-            styles={{
-              control: (base) => ({
-                ...base,
-                borderColor: errorBag.discount_type
-                  ? '#ef4444'
-                  : form.discount_type
-                    ? '#16a34a'
-                    : '#d1d5db',
-                boxShadow: 'none',
-              }),
-              valueContainer: (base) => ({
-                ...base,
-                padding: '5px 8px',
-              }),
-            }}
-            noOptionsMessage={() => 'No hay tipos disponibles'}
-          />
-          {errorBag.discount_type ? (
-            <span className="text-sm text-red-500">{errorBag.discount_type[0]}</span>
-          ) : null}
-        </div>
+            {/* Descuentos */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Tipo de Descuento
+                </label>
+                <Select
+                  name="discount_type"
+                  options={discountTypeOptions}
+                  value={
+                    discountTypeOptions.find((opt) => opt.value === form.discount_type) || null
+                  }
+                  onChange={handleDiscountTypeChange}
+                  className="mt-1"
+                  classNamePrefix="select"
+                  placeholder="Selecciona tipo"
+                  isClearable={true}
+                  styles={{
+                    control: (base) => ({
+                      ...base,
+                      borderColor: errorBag.discount_type ? '#ef4444' : '#d1d5db',
+                      boxShadow: 'none',
+                    }),
+                    valueContainer: (base) => ({
+                      ...base,
+                      padding: '5px 8px',
+                    }),
+                  }}
+                  noOptionsMessage={() => 'No hay tipos disponibles'}
+                />
+                {errorBag.discount_type && (
+                  <p className="text-red-500 text-xs mt-1">{errorBag.discount_type[0]}</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-2">
+                  Valor de Descuento
+                </label>
+                <input
+                  type="number"
+                  name="discount_value"
+                  min={0}
+                  step="0.01"
+                  value={form.discount_value}
+                  onChange={handleChange}
+                  placeholder="0.00"
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all ${
+                    errorBag.discount_value ? 'border-red-500' : 'border-slate-300'
+                  }`}
+                  autoComplete="off"
+                />
+                {errorBag.discount_value && (
+                  <p className="text-red-500 text-xs mt-1">{errorBag.discount_value[0]}</p>
+                )}
+              </div>
+            </div>
 
-        {/* Valor de Descuento */}
-        <div className="col-span-1">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-500">Valor de Descuento</span>
-            <span className="relative mt-1.5 flex">
-              <input
-                className={`peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 ${errorBag.discount_value ? 'border-red-500' : form.discount_value ? 'border-green-600' : 'border-slate-300'}`}
-                placeholder="Valor de Descuento"
-                type="number"
-                name="discount_value"
-                value={form.discount_value}
-                onChange={handleChange}
-                min={0}
-                step="0.01"
-                autoComplete="off"
-              />
-            </span>
-          </label>
-          {errorBag.discount_value ? (
-            <span className="text-sm text-red-500">{errorBag.discount_value[0]}</span>
-          ) : null}
-        </div>
-
-        <div></div>
-        <div></div>
-
-        {/* Descripción */}
-        <div className="col-span-1 md:col-span-2">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-500">Descripción</span>
-            <span className="relative mt-1.5 flex">
+            {/* Descripción */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Descripción</label>
               <textarea
-                className="peer w-full rounded-lg border bg-transparent px-3 py-2 placeholder:text-slate-400/70 hover:border-slate-400 border-slate-300"
-                placeholder="Descripción"
                 name="description"
                 value={form.description}
                 onChange={handleChange}
-                rows={2}
-                autoComplete="off"
+                placeholder="Describe el producto..."
+                rows={4}
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all resize-none"
               />
-            </span>
-          </label>
+            </div>
+
+            {/* Imágenes / Archivos */}
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">Imágenes</label>
+              <div className="space-y-3">
+                <FilePondUploader
+                  files={product?.uploads || []}
+                  readOnly={false}
+                  onUploadedIdsChange={(ids) =>
+                    setSelectedFiles([...new Set([...(selectedFiles || []), ...ids])])
+                  }
+                  onDeleteUploadedId={(id) => {
+                    setSelectedFiles([...selectedFiles.filter((fid) => fid !== Number(id))]);
+                  }}
+                />
+                {errorBag['files'] && (
+                  <p className="text-red-500 text-xs">{errorBag['files'][0]}</p>
+                )}
+                {errorBag['files.*'] && (
+                  <p className="text-red-500 text-xs">{errorBag['files.*'][0]}</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column - Variants */}
+          <div className="space-y-5">
+            <div className="bg-slate-50 rounded-xl p-5 border border-slate-200 h-full">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-800 mb-1">Variantes del Producto</h3>
+                  <p className="text-sm text-slate-600">
+                    Selecciona o crea opciones personalizables
+                  </p>
+                </div>
+                <div className="flex items-center gap-1 px-2 py-1 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium">
+                  <Tag size={14} />
+                  {selectedVariantIds.length}
+                </div>
+              </div>
+
+              {/* Search Bar */}
+              <div className="relative mb-4">
+                <Search
+                  size={18}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar variantes disponibles..."
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all text-sm"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+
+              {/* Available Variants */}
+              <div className="space-y-2 max-h-64 overflow-y-auto mb-4 pr-2">
+                {allVariants.length > 0 ? (
+                  allVariants.map((variant) => {
+                    const isSelected = isVariantSelected(variant.id);
+                    const symbol = (variant.currency || 'NIO') === 'USD' ? '$' : 'C$';
+                    const price = Number(variant.price_modifier || 0);
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        onClick={() => toggleVariant(variant)}
+                        className={`w-full flex items-center justify-between p-3 rounded-lg border-2 transition-all ${
+                          isSelected
+                            ? 'border-emerald-500 bg-emerald-50'
+                            : 'border-slate-200 bg-white hover:border-emerald-300'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+                              isSelected ? 'bg-emerald-600 border-emerald-600' : 'border-slate-300'
+                            }`}
+                          >
+                            {isSelected && <Check size={14} className="text-white" />}
+                          </div>
+                          <span
+                            className={`font-medium text-sm ${
+                              isSelected ? 'text-emerald-900' : 'text-slate-800'
+                            }`}
+                          >
+                            {variant.name}
+                          </span>
+                        </div>
+                        <span
+                          className={`text-sm font-semibold ${
+                            isSelected ? 'text-emerald-700' : 'text-slate-600'
+                          }`}
+                        >
+                          {price > 0 ? '+' : ''}
+                          {symbol}
+                          {price.toFixed(2)}
+                        </span>
+                      </button>
+                    );
+                  })
+                ) : (
+                  <div className="text-center py-8">
+                    <Search size={48} className="mx-auto text-slate-300 mb-2" />
+                    <p className="text-slate-500 text-sm">No se encontraron variantes</p>
+                    <p className="text-slate-400 text-xs mt-1">Intenta con otra búsqueda</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Create New Variant */}
+              <div className="border-t border-slate-300 pt-4">
+                {!showNewVariantForm ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowNewVariantForm(true)}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-100 border-2 border-dashed border-slate-300 hover:border-emerald-400 text-slate-600 hover:text-emerald-600 rounded-lg transition-all font-medium"
+                  >
+                    <Plus size={18} />
+                    Crear variante personalizada
+                  </button>
+                ) : (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between mb-2">
+                      <p className="text-sm font-medium text-slate-700">Nueva variante</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowNewVariantForm(false);
+                          setNewVariantName('');
+                          setNewVariantPrice('');
+                        }}
+                        className="text-slate-400 hover:text-slate-600"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={newVariantName}
+                      onChange={(e) => setNewVariantName(e.target.value)}
+                      placeholder="Nombre de la variante"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all text-sm"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && newVariantName.trim()) {
+                          e.preventDefault();
+                          addCustomVariant();
+                        }
+                      }}
+                    />
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 text-sm">
+                          {form.currency === 'USD' ? '$' : 'C$'}
+                        </span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={newVariantPrice}
+                          onChange={(e) => setNewVariantPrice(e.target.value)}
+                          placeholder="Precio"
+                          className="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all text-sm"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && newVariantName.trim()) {
+                              e.preventDefault();
+                              addCustomVariant();
+                            }
+                          }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={addCustomVariant}
+                        disabled={!newVariantName.trim()}
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-lg transition-colors font-medium flex items-center gap-1.5 text-sm"
+                      >
+                        <Check size={16} />
+                        Añadir
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Selected Variants Summary */}
+              {allVariants.filter((v) => selectedVariantIds.includes(v.id)).length > 0 && (
+                <div className="mt-4 p-3 bg-white border border-slate-200 rounded-lg">
+                  <p className="text-xs font-medium text-slate-700 mb-2">
+                    Variantes seleccionadas:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {allVariants
+                      .filter((v) => selectedVariantIds.includes(v.id))
+                      .map((variant) => (
+                        <div
+                          key={variant.id}
+                          className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs"
+                        >
+                          <span>{variant.name}</span>
+                          <button
+                            type="button"
+                            onClick={() => removeVariant(variant.id)}
+                            className="hover:bg-emerald-200 rounded p-0.5"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-        {/* Imágenes / Archivos */}
-        <div className="col-span-1 md:col-span-3">
-          <label className="block mb-1">
-            <span className="text-sm font-medium text-slate-500">Imágenes</span>
-          </label>
-          {/* Modo creación: adjuntamos imágenes en el submit del producto */}
-          {!product?.id ? (
-            <>
-              <FilePond
-                files={files}
-                onupdatefiles={setFiles}
-                allowMultiple={true}
-                maxFiles={10}
-                name="files"
-                labelIdle='Arrastra y suelta tus imágenes o <span class="filepond--label-action">Explora</span>'
-                acceptedFileTypes={[
-                  'image/png',
-                  'image/jpeg',
-                  'image/jpg',
-                  'image/gif',
-                  'image/webp',
-                ]}
-                allowFileTypeValidation
-                allowFileSizeValidation
-                maxFileSize="5MB"
-                labelMaxFileSizeExceeded="El archivo es muy grande"
-                labelMaxFileSize="Tamaño máximo: 5MB"
-                labelFileTypeNotAllowed="Tipo de archivo no soportado"
-                fileValidateTypeLabelExpectedTypes="Se esperan: {allTypes}"
-                credits={false}
-              />
-              {errorBag['files'] ? (
-                <span className="text-sm text-red-500">{errorBag['files'][0]}</span>
-              ) : null}
-              {errorBag['files.*'] ? (
-                <span className="text-sm text-red-500">{errorBag['files.*'][0]}</span>
-              ) : null}
-            </>
-          ) : (
-            // Modo edición: usamos endpoint /uploads para adjuntar nuevas imágenes y mostramos existentes
-            <FilePondUploader
-              files={existingImages}
-              readOnly={false}
-              deleteFile={false}
-              gridColumns={7}
-              uploadableId={product.id}
-              uploadableType={'App\\Models\\Product'}
-              acceptedFileTypes={['image/jpeg', 'image/png', 'image/webp', 'image/gif']}
-              onFileUploaded={(upload) => {
-                if (upload && upload.id) {
-                  const img = {
-                    id: upload.id,
-                    name: upload.name,
-                    type: upload.type,
-                    url: upload.url,
-                  };
-                  setExistingImages((prev) => [img, ...prev]);
-                }
-              }}
-            />
-          )}
-        </div>
-        <div className="md:col-span-3 flex justify-end gap-2 mt-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300"
-            disabled={loading}
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            className="px-4 py-2 rounded bg-custom-gold text-white hover:bg-custom-brown"
-            disabled={loading}
-          >
-            {loading ? 'Guardando...' : 'Guardar'}
-          </button>
+
+        {/* Footer */}
+        <div className="border-t border-slate-200 px-2 sm:px-4 py-3 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="text-sm text-slate-600">
+            <span className="font-medium">Vista Previa:</span> {form.name || 'Sin nombre'} - $
+            {form.price || '0.00'}
+            {selectedVariantIds.length > 0 && (
+              <span className="ml-2 text-emerald-600">
+                ({selectedVariantIds.length} variante{selectedVariantIds.length !== 1 ? 's' : ''})
+              </span>
+            )}
+          </div>
+          <div className="flex gap-2 justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-5 py-2.5 bg-white hover:bg-slate-100 text-slate-700 font-medium rounded-lg border border-slate-300 transition-colors"
+              disabled={loading}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-lg transition-colors shadow-lg hover:shadow-xl disabled:opacity-50"
+              disabled={loading}
+            >
+              {loading ? 'Guardando...' : 'Guardar'}
+            </button>
+          </div>
         </div>
       </form>
     </Modal>
@@ -505,6 +744,21 @@ EditProductModal.propTypes = {
         name: PropTypes.string,
         type: PropTypes.string,
         url: PropTypes.string,
+      })
+    ),
+    uploads: PropTypes.arrayOf(
+      PropTypes.shape({
+        id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+        name: PropTypes.string,
+        type: PropTypes.string,
+        url: PropTypes.string,
+      })
+    ),
+    variants: PropTypes.arrayOf(
+      PropTypes.shape({
+        id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+        name: PropTypes.string,
+        priceModifier: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
       })
     ),
   }),
