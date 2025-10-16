@@ -3,7 +3,7 @@ import { useState } from 'react';
 import MainLayout from './components/MainLayout';
 import AdminDashboard from './components/AdminDashboard';
 import LoginForm from './components/LoginForm';
-import './App.css';
+import './index.css';
 import AuthService from './services/auth';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
