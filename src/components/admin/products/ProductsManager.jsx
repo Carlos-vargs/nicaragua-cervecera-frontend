@@ -62,36 +62,11 @@ const ProductsManager = () => {
     setSelectedProduct(null);
   };
   // Guardar producto (crear o editar)
-  const handleSaveProduct = async (productPayload) => {
-    const { __files = [], ...data } = productPayload;
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        formData.append(key, value);
-      }
-    });
-    if (__files.length === 0) {
-      console.debug('[ProductsManager] Sin archivos seleccionados');
-    } else {
-      __files.forEach((file, idx) => {
-        if (file instanceof File) {
-          formData.append('files[]', file);
-        } else {
-          console.warn('[ProductsManager] Objeto no es File, se ignora índice', idx, file);
-        }
-      });
-    }
-    // Log de depuración de FormData
-    console.group('[ProductsManager] Dump FormData');
-    for (const pair of formData.entries()) {
-      console.log(pair[0], pair[1]);
-    }
-    console.groupEnd();
-    const config = {}; // dejar que axios ponga el boundary automáticamente
+  const handleSaveProduct = async (payload) => {
     if (selectedProduct) {
       await toast.promise(
         (async () => {
-          await axiosClient.put(`/products/${selectedProduct.id}`, formData, config);
+          await axiosClient.put(`/products/${selectedProduct.id}`, payload);
           await getProducts();
         })(),
         {
@@ -102,7 +77,7 @@ const ProductsManager = () => {
     } else {
       await toast.promise(
         (async () => {
-          await axiosClient.post('/products', formData, config);
+          await axiosClient.post('/products', payload);
           await getProducts();
         })(),
         {
@@ -175,12 +150,14 @@ const ProductsManager = () => {
       </div>
 
       {/* Modal para editar/agregar producto */}
-      <EditProductModal
-        open={editModalOpen}
-        onClose={handleCloseEdit}
-        product={selectedProduct}
-        onSave={handleSaveProduct}
-      />
+      {editModalOpen && (
+        <EditProductModal
+          open={editModalOpen}
+          onClose={handleCloseEdit}
+          product={selectedProduct}
+          onSave={handleSaveProduct}
+        />
+      )}
       {/* Modal para eliminar producto */}
       <DeleteProductModal
         open={deleteModalOpen}
