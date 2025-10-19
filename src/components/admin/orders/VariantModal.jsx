@@ -38,9 +38,11 @@ export default function VariantModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="relative">
-          {product.image && (
-            <img src={product.image} alt={product.name} className="w-full h-48 object-cover" />
-          )}
+          <img
+            src={product.uploads[0]?.url}
+            alt={product.name}
+            className="w-full h-48 object-contain bg-white"
+          />
           <button
             onClick={onClose}
             className="absolute cursor-pointer z-10 top-3 right-3 p-2 bg-white/90 hover:bg-white rounded-lg transition-colors shadow-lg"
@@ -90,7 +92,8 @@ export default function VariantModal({
                         <span className="font-medium text-slate-800">{variant.name}</span>
                       </div>
                       <span className="text-sm font-semibold text-slate-700">
-                        {variant.priceModifier > 0 ? '+' : ''}${variant.priceModifier.toFixed(2)}
+                        {variant.price_modifier > 0 ? '+' : ''} {variant.currency_symbol}
+                        {variant.price_modifier}
                       </span>
                     </button>
                   );
@@ -151,13 +154,22 @@ VariantModal.propTypes = {
     id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     name: PropTypes.string,
     description: PropTypes.string,
-    image: PropTypes.string,
+    uploads: PropTypes.arrayOf(
+      PropTypes.shape({
+        id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+        name: PropTypes.string.isRequired,
+        type: PropTypes.string.isRequired,
+        url: PropTypes.string.isRequired,
+      })
+    ),
     price: PropTypes.number,
     variants: PropTypes.arrayOf(
       PropTypes.shape({
         id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
         name: PropTypes.string.isRequired,
-        priceModifier: PropTypes.number.isRequired,
+        price_modifier: PropTypes.number.isRequired,
+        currency: PropTypes.string.isRequired,
+        currency_symbol: PropTypes.string.isRequired,
       })
     ),
   }),
@@ -171,9 +183,4 @@ VariantModal.propTypes = {
   onClose: PropTypes.func.isRequired,
   onConfirm: PropTypes.func.isRequired,
   getModalTotal: PropTypes.func.isRequired,
-};
-
-VariantModal.defaultProps = {
-  product: null,
-  editingItem: null,
 };

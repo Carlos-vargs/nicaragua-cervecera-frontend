@@ -1,4 +1,5 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useDebounce } from 'use-debounce';
 import { Search, Plus, ShoppingCart } from 'lucide-react';
 import Modal from '../../Modal';
 import axiosClient from '../../../services/axios';
@@ -8,108 +9,12 @@ import { toast } from 'react-toastify';
 import { ORDER_STATUSES, normalizeOrderStatus } from '../../../constants/orders';
 import VariantModal from './VariantModal';
 
-const MOCK_PRODUCTS = [
-  {
-    id: '1',
-    name: 'Pizza Pepperoni',
-    price: 89.0,
-    image:
-      'https://images.pexels.com/photos/1653877/pexels-photo-1653877.jpeg?auto=compress&cs=tinysrgb&w=400',
-    description: 'Pizza con pepperoni y queso mozzarella',
-    variants: [
-      { id: 'p1', name: 'Orilla de queso', priceModifier: 15.0 },
-      { id: 'p2', name: 'Extra pepperoni', priceModifier: 20.0 },
-      { id: 'p3', name: 'Champiñones', priceModifier: 12.0 },
-    ],
-  },
-  {
-    id: '2',
-    name: 'Alitas BBQ',
-    price: 75.0,
-    image:
-      'https://images.pexels.com/photos/60616/fried-chicken-chicken-fried-crunchy-60616.jpeg?auto=compress&cs=tinysrgb&w=400',
-    description: '10 piezas de alitas crujientes',
-    variants: [
-      { id: 'w1', name: 'Salsa BBQ', priceModifier: 0 },
-      { id: 'w2', name: 'Salsa Buffalo', priceModifier: 0 },
-      { id: 'w3', name: 'Salsa Mango Habanero', priceModifier: 5.0 },
-      { id: 'w4', name: 'Ranch extra', priceModifier: 8.0 },
-    ],
-  },
-  {
-    id: '3',
-    name: 'Hamburguesa Clásica',
-    price: 65.0,
-    image:
-      'https://images.pexels.com/photos/1639557/pexels-photo-1639557.jpeg?auto=compress&cs=tinysrgb&w=400',
-    description: 'Carne de res, lechuga, tomate y queso',
-    variants: [
-      { id: 'b1', name: 'Extra queso', priceModifier: 10.0 },
-      { id: 'b2', name: 'Tocino', priceModifier: 15.0 },
-      { id: 'b3', name: 'Aguacate', priceModifier: 12.0 },
-    ],
-  },
-  {
-    id: '4',
-    name: 'Ensalada César',
-    price: 55.0,
-    image:
-      'https://images.pexels.com/photos/2097090/pexels-photo-2097090.jpeg?auto=compress&cs=tinysrgb&w=400',
-    description: 'Lechuga romana, crutones y aderezo césar',
-    variants: [
-      { id: 's1', name: 'Pollo a la parrilla', priceModifier: 20.0 },
-      { id: 's2', name: 'Camarones', priceModifier: 35.0 },
-    ],
-  },
-  {
-    id: '5',
-    name: 'Tacos al Pastor',
-    price: 55.0,
-    image:
-      'https://images.pexels.com/photos/4958792/pexels-photo-4958792.jpeg?auto=compress&cs=tinysrgb&w=400',
-    description: '4 tacos con carne al pastor y piña',
-  },
-  {
-    id: '6',
-    name: 'Sushi Roll',
-    price: 120.0,
-    image:
-      'https://images.pexels.com/photos/357756/pexels-photo-357756.jpeg?auto=compress&cs=tinysrgb&w=400',
-    description: '8 piezas de sushi roll especial',
-    variants: [
-      { id: 'su1', name: 'Salsa de anguila', priceModifier: 8.0 },
-      { id: 'su2', name: 'Jengibre extra', priceModifier: 5.0 },
-    ],
-  },
-  {
-    id: '7',
-    name: 'Pasta Carbonara',
-    price: 85.0,
-    image:
-      'https://images.pexels.com/photos/1279330/pexels-photo-1279330.jpeg?auto=compress&cs=tinysrgb&w=400',
-    description: 'Pasta con salsa cremosa y tocino',
-  },
-  {
-    id: '8',
-    name: 'Café Americano',
-    price: 25.0,
-    image:
-      'https://images.pexels.com/photos/312418/pexels-photo-312418.jpeg?auto=compress&cs=tinysrgb&w=400',
-    description: 'Café recién hecho',
-    variants: [
-      { id: 'c1', name: 'Leche extra', priceModifier: 5.0 },
-      { id: 'c2', name: 'Shot de espresso', priceModifier: 10.0 },
-    ],
-  },
-];
-// Using unified backend-enforced statuses. We still normalize any legacy values when needed.
-const STATUSES = ORDER_STATUSES;
-
 export default function CreateOrderModal({ open = false, onClose, onCreate }) {
   const [selectedTable, setSelectedTable] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('Pendiente');
   const [orderItems, setOrderItems] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm] = useDebounce(searchTerm, 400);
   const [notes, setNotes] = useState('');
   const [tables, setTables] = useState([]);
   const [products, setProducts] = useState([]);
@@ -120,32 +25,39 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
   const [variantQuantity, setVariantQuantity] = useState(1);
   const [editingItem, setEditingItem] = useState(null);
 
-  const filteredProducts = useMemo(() => {
-    const source = products.length ? products : MOCK_PRODUCTS;
-    return source.filter((product) =>
-      (product.name || '').toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [searchTerm, products]);
-
   useEffect(() => {
-    let mounted = true;
-    setLoading(true);
-    Promise.all([axiosClient.get('/tables'), axiosClient.get('/products')])
-      .then(([tablesRes, productsRes]) => {
-        if (!mounted) return;
+    if (!open) return;
+    const controller = new AbortController();
+
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const [tablesRes, productsRes] = await Promise.all([
+          axiosClient.get('/tables', { signal: controller.signal }),
+          axiosClient.get('/products', {
+            signal: controller.signal,
+            params: debouncedSearchTerm ? { search: debouncedSearchTerm } : {},
+          }),
+        ]);
         setTables(tablesRes.data?.data || []);
         setProducts(productsRes.data?.data || []);
-      })
-      .catch(() => {
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err?.name === 'CanceledError' ||
+          err?.code === 'ERR_CANCELED'
+        )
+          return;
         setTables([]);
         setProducts([]);
-      })
-      .finally(() => setLoading(false));
-
-    return () => {
-      mounted = false;
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     };
-  }, []);
+
+    fetchData();
+    return () => controller.abort();
+  }, [open, debouncedSearchTerm]);
 
   const addToOrder = (product, quantity = 1, variants = []) => {
     // Create a unique item id to allow multiple same-product-with-different-variants
@@ -174,7 +86,7 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
 
   const getItemTotal = (item) => {
     const variantsPrice = (item.selectedVariants || []).reduce(
-      (s, v) => s + (v.priceModifier || 0),
+      (s, v) => s + (v.price_modifier || 0),
       0
     );
     return (item.product.price + variantsPrice) * item.quantity;
@@ -196,7 +108,10 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
 
   const getVariantModalTotal = () => {
     if (!selectedProduct) return 0;
-    const variantsPrice = getSelectedVariantsList().reduce((s, v) => s + (v.priceModifier || 0), 0);
+    const variantsPrice = getSelectedVariantsList().reduce(
+      (s, v) => s + (v.price_modifier || 0),
+      0
+    );
     return (selectedProduct.price + variantsPrice) * variantQuantity;
   };
 
@@ -337,13 +252,15 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
                   <span className="relative mt-1.5 flex">
                     <Select
                       name="status"
-                      options={STATUSES.map((s) => ({ value: s, label: s }))}
+                      options={ORDER_STATUSES.map((s) => ({ value: s, label: s }))}
                       value={
-                        STATUSES.map((s) => ({ value: s, label: s })).find(
+                        ORDER_STATUSES.map((s) => ({ value: s, label: s })).find(
                           (opt) => opt.value === selectedStatus
                         ) || null
                       }
-                      onChange={(opt) => setSelectedStatus(opt ? normalizeOrderStatus(opt.value) : '')}
+                      onChange={(opt) =>
+                        setSelectedStatus(opt ? normalizeOrderStatus(opt.value) : '')
+                      }
                       className="w-full"
                       classNamePrefix="select"
                       placeholder="Selecciona estado"
@@ -393,7 +310,7 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
 
               {/* Products Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 max-h-96 overflow-y-auto pr-2 rounded-lg p-2 bg-white mt-1.5">
-                {filteredProducts.map((product) => (
+                {products.map((product) => (
                   <div
                     key={product.id}
                     onClick={() => {
@@ -409,12 +326,12 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
                   >
                     <div className="relative h-40 overflow-hidden bg-slate-100">
                       <img
-                        src={product.image || '/logo.png'}
+                        src={product.uploads[0]?.url || '/placeholder-image.png'}
                         alt={product.name}
                         onError={(e) => {
-                          e.currentTarget.src = '/logo.png';
+                          e.currentTarget.src = '/placeholder-image.png';
                         }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-contain bg-white group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -509,9 +426,9 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
                       className="p-3 bg-white rounded-lg border border-slate-200"
                     >
                       <div className="flex items-start gap-3 mb-2">
-                        {item.product.image ? (
+                        {item.product.uploads[0]?.url ? (
                           <img
-                            src={item.product.image}
+                            src={item.product.uploads[0]?.url || '/placeholder-image.png'}
                             alt={item.product.name}
                             className="w-12 h-12 rounded object-cover"
                           />
@@ -521,7 +438,8 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
                             {item.product.name}
                           </p>
                           <p className="text-xs text-slate-600">
-                            ${item.product.price} × {item.quantity}
+                            {item.product.currency_symbol} {''} {item.product.price} ×{' '}
+                            {item.quantity}
                           </p>
                         </div>
                         <div className="flex flex-col items-end gap-2">
@@ -585,7 +503,7 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
                             >
                               <span className="text-slate-600">+ {variant.name}</span>
                               <span className="text-slate-700 font-medium">
-                                ${variant.priceModifier.toFixed(2)}
+                                {variant.currency_symbol} {variant.price_modifier.toFixed(2)}
                               </span>
                             </div>
                           ))}
@@ -594,7 +512,7 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
 
                       <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                         <p className="text-sm font-bold text-custom-brown">
-                          ${getItemTotal(item).toFixed(2)}
+                          {item.product.currency_symbol} {getItemTotal(item).toFixed(2)}
                         </p>
                       </div>
                     </div>
@@ -605,7 +523,10 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
               <div className="border-t border-slate-300 pt-4 mt-4">
                 <div className="flex justify-between items-center mb-4">
                   <span className="text-lg font-bold text-slate-800">Total:</span>
-                  <span className="text-2xl font-bold text-custom-brown">${total.toFixed(2)}</span>
+                  <span className="text-2xl font-bold text-custom-brown">
+                    {orderItems[0]?.product.currency_symbol}
+                    {total.toFixed(2)}
+                  </span>
                 </div>
 
                 <div className="space-y-2">
