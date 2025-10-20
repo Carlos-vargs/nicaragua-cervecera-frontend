@@ -33,8 +33,10 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
     const fetchTables = async () => {
       setLoading(true);
       try {
-        const tablesRes = await axiosClient.get('/tables', { signal: controller.signal });
-        setTables(tablesRes.data?.data || []);
+        const {
+          data: { data: payload = [] },
+        } = await axiosClient.get('/tables', { signal: controller.signal });
+        setTables(payload);
       } catch (err) {
         if (
           controller.signal.aborted ||
@@ -58,11 +60,13 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
     const fetchProducts = async () => {
       setLoading(true);
       try {
-        const productsRes = await axiosClient.get('/products', {
+        const {
+          data: { data: payload = [] },
+        } = await axiosClient.get('/products', {
           signal: controller.signal,
           params: debouncedSearchTerm ? { search: debouncedSearchTerm } : {},
         });
-        setProducts(productsRes.data?.data || []);
+        setProducts(payload);
       } catch (err) {
         if (
           controller.signal.aborted ||
