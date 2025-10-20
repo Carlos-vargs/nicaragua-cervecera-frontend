@@ -38,13 +38,11 @@ function OrderSummary({
             {orderItems.map((item) => (
               <div key={item.itemId} className="p-3 bg-white rounded-lg border border-slate-200">
                 <div className="flex items-start gap-3 mb-2">
-                  {item.product.uploads?.[0]?.url ? (
-                    <img
-                      src={item.product.uploads[0]?.url || '/placeholder-image.png'}
-                      alt={item.product.name}
-                      className="w-12 h-12 rounded object-cover"
-                    />
-                  ) : null}
+                  <img
+                    src={item.product?.uploads?.[0]?.url || '/placeholder-image.png'}
+                    alt={item.product.name}
+                    className="w-12 h-12 rounded object-cover"
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-slate-800 text-sm truncate">
                       {item.product.name}

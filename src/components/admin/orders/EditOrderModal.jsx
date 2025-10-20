@@ -29,43 +29,35 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
   const [selectedVariants, setSelectedVariants] = useState(new Set());
   const [variantQuantity, setVariantQuantity] = useState(1);
   const [editingItem, setEditingItem] = useState(null);
-  const [fullOrderLoaded, setFullOrderLoaded] = useState(false);
 
   // Fetch full order details if incoming order prop is partial (async/await version)
   useEffect(() => {
     if (!open) return;
     if (!order?.id) return; // need id to fetch
-    if (fullOrderLoaded) return; // avoid duplicate
     let active = true;
     (async () => {
       try {
-        const res = await axiosClient.get(`/orders/${order.id}`);
+        const {
+          data: { data: payload = [] },
+        } = await axiosClient.get(`/orders/${order.id}`);
         if (!active) return;
-        console.log({ res });
-        const data = res.data?.data || res.data || {};
-        if (data.table?.id) setSelectedTable(data.table.id);
-        if (data.status) setSelectedStatus(normalizeOrderStatus(data.status));
-        if (typeof data.notes === 'string') setNotes(data.notes);
-        if (Array.isArray(data.products)) {
+        if (payload.table?.id) setSelectedTable(payload.table.id);
+        if (payload.status) setSelectedStatus(normalizeOrderStatus(payload.status));
+        if (typeof payload.notes === 'string') setNotes(payload.notes);
+        if (Array.isArray(payload.products)) {
           setOrderItems(
-            data.products.map((p) => {
-              const base = {
-                id: p.product_id || p.id,
-                name: p.name || p.product?.name || `Producto ${p.product_id || p.id}`,
-                price: p.price || p.product?.price || 0,
-                image: p.image || p.product?.image,
-                variants: p.product?.variants || p.variants,
-              };
+            payload.products.map((product) => {
+              console.log('Mapping product for order item:', product);
+
               return {
-                product: base,
-                quantity: p.quantity || 1,
-                selectedVariants: p.variants || [],
-                itemId: `${base.id}-full-${Math.random().toString(36).slice(2, 8)}`,
+                product: product,
+                quantity: product.quantity || 1,
+                selectedVariants: product.variants || [],
+                itemId: `${product.id}-full-${Math.random().toString(36).slice(2, 8)}`,
               };
             })
           );
         }
-        setFullOrderLoaded(true);
       } catch {
         // silent fail
       }
@@ -73,7 +65,7 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
     return () => {
       active = false;
     };
-  }, [open, order, fullOrderLoaded]);
+  }, [open, order]);
 
   // Cargar tablas solo una vez al abrir el modal
   useEffect(() => {
