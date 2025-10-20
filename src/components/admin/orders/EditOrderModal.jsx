@@ -1,5 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Search, Plus, ShoppingCart } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useDebounce } from 'use-debounce';
+import ProductGrid from './ProductGrid';
+import OrderSummary from './OrderSummary';
 import PropTypes from 'prop-types';
 import { toast } from 'react-toastify';
 import Modal from '../../Modal';
@@ -19,6 +21,7 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
   const [notes, setNotes] = useState(order?.notes || '');
   const [orderItems, setOrderItems] = useState([]); // {product, quantity, selectedVariants, itemId}
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm] = useDebounce(searchTerm, 400);
   const [loading, setLoading] = useState(false);
   const [errorBag, setErrorBag] = useState({});
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -71,51 +74,62 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
     };
   }, [open, order, fullOrderLoaded]);
 
-  // 2. Fetch tables + products (async/await) and enrich existing preloaded items
+  // Cargar tablas solo una vez al abrir el modal
   useEffect(() => {
     if (!open) return;
-    let mounted = true;
-    (async () => {
+    const controller = new AbortController();
+    const fetchTables = async () => {
       setLoading(true);
       try {
-        const [tablesRes, productsRes] = await Promise.all([
-          axiosClient.get('/tables'),
-          axiosClient.get('/products'),
-        ]);
-        if (!mounted) return;
-        const tablesData = tablesRes.data?.data || [];
-        const productsData = productsRes.data?.data || [];
-        setTables(tablesData);
-        setProducts(productsData);
-        setOrderItems((prev) =>
-          prev.map((it) => {
-            const full = productsData.find((p) => String(p.id) === String(it.product.id));
-            if (!full) return it;
-            return {
-              ...it,
-              product: {
-                id: full.id,
-                name: full.name,
-                price: full.price,
-                image: full.image,
-                variants: full.variants,
-              },
-            };
-          })
-        );
-      } catch {
-        if (mounted) {
-          setTables([]);
-          setProducts([]);
-        }
+        const {
+          data: { data: payload = [] },
+        } = await axiosClient.get('/tables', { signal: controller.signal });
+        setTables(payload);
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err?.name === 'CanceledError' ||
+          err?.code === 'ERR_CANCELED'
+        )
+          return;
+        setTables([]);
       } finally {
-        if (mounted) setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
-    })();
-    return () => {
-      mounted = false;
     };
-  }, [open, order]);
+    fetchTables();
+    return () => controller.abort();
+  }, [open]);
+
+  // Buscar productos cada vez que cambia el término de búsqueda o se abre el modal
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const {
+          data: { data: payload = [] },
+        } = await axiosClient.get('/products', {
+          signal: controller.signal,
+          params: debouncedSearchTerm ? { search: debouncedSearchTerm } : {},
+        });
+        setProducts(payload);
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err?.name === 'CanceledError' ||
+          err?.code === 'ERR_CANCELED'
+        )
+          return;
+        setProducts([]);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    fetchProducts();
+    return () => controller.abort();
+  }, [open, debouncedSearchTerm]);
 
   // Re-sync basic fields if order prop changes while open
   useEffect(() => {
@@ -124,12 +138,6 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
     setSelectedStatus(normalizeOrderStatus(order?.status) || 'Pendiente');
     setNotes(order?.notes || '');
   }, [order, open]);
-
-  const filteredProducts = useMemo(() => {
-    return products.filter((product) =>
-      (product.name || '').toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [searchTerm, products]);
 
   const addToOrder = (product, quantity = 1, variants = []) => {
     const itemId = `${product.id}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
@@ -156,7 +164,7 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
 
   const getItemTotal = (item) => {
     const variantsPrice = (item.selectedVariants || []).reduce(
-      (s, v) => s + (v.priceModifier || 0),
+      (s, v) => s + (v.price_modifier || 0),
       0
     );
     return (Number(item.product.price) + variantsPrice) * item.quantity;
@@ -178,7 +186,10 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
 
   const getVariantModalTotal = () => {
     if (!selectedProduct) return 0;
-    const variantsPrice = getSelectedVariantsList().reduce((s, v) => s + (v.priceModifier || 0), 0);
+    const variantsPrice = getSelectedVariantsList().reduce(
+      (s, v) => s + (v.price_modifier || 0),
+      0
+    );
     return (selectedProduct.price + variantsPrice) * variantQuantity;
   };
 
@@ -397,94 +408,16 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
               <label className="block text-sm font-medium text-slate-700 mb-2">
                 Productos <span className="text-red-500">*</span>
               </label>
-              {/* Search Bar */}
-              <div className="relative mb-4">
-                <Search
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  size={20}
-                />
-                <input
-                  type="text"
-                  placeholder="Buscar productos..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all"
-                />
-              </div>
-              {/* Products Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 max-h-96 overflow-y-auto pr-2 rounded-lg p-2 bg-white mt-1.5">
-                {filteredProducts.map((product) => (
-                  <div
-                    key={product.id}
-                    onClick={() => {
-                      if (product.variants && product.variants.length > 0) {
-                        setSelectedProduct(product);
-                        setSelectedVariants(new Set());
-                        setVariantQuantity(1);
-                      } else {
-                        addToOrder(product, 1, []);
-                      }
-                    }}
-                    className="border border-slate-200 rounded-xl overflow-hidden hover:border-custom-gold hover:shadow-lg transition-all cursor-pointer bg-white group"
-                  >
-                    <div className="relative h-40 overflow-hidden bg-slate-100">
-                      <img
-                        src={product.image || '/logo.png'}
-                        alt={product.name}
-                        onError={(e) => {
-                          e.currentTarget.src = '/logo.png';
-                        }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        loading="lazy"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                    </div>
-                    <div className="p-4">
-                      <div className="h-14">
-                        <h4 className="font-semibold text-slate-800 mb-1 line-clamp-1">
-                          {product.name}
-                        </h4>
-                        {product.description && (
-                          <p className="text-xs h-8 text-slate-600 mb-2 line-clamp-2">
-                            {product.description}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex h-11 flex-col items-start justify-between my-3">
-                        <span className="text-xl font-bold text-custom-brown">
-                          ${product.price}
-                        </span>
-                        {product.variants && product.variants.length > 0 && (
-                          <span className="text-xs text-custom-brown font-medium">
-                            {product.variants.length} variante
-                            {product.variants.length > 1 ? 's' : ''} disponible
-                            {product.variants.length > 1 ? 's' : ''}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        title="Agregar producto"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (product.variants && product.variants.length > 0) {
-                            setSelectedProduct(product);
-                            setSelectedVariants(new Set());
-                            setVariantQuantity(1);
-                          } else {
-                            addToOrder(product, 1, []);
-                          }
-                        }}
-                        className="flex cursor-pointer w-full justify-center items-center gap-1.5 px-3 py-1.5 bg-custom-gold hover:bg-custom-gold/80 text-white rounded-lg transition-colors text-sm font-medium"
-                      >
-                        <Plus size={16} /> Agregar
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {errorBag.products ? (
-                <span className="text-sm text-red-500 block mt-2">{errorBag.products[0]}</span>
-              ) : null}
+              <ProductGrid
+                products={products}
+                searchTerm={searchTerm}
+                setSearchTerm={setSearchTerm}
+                addToOrder={addToOrder}
+                setSelectedProduct={setSelectedProduct}
+                setSelectedVariants={setSelectedVariants}
+                setVariantQuantity={setVariantQuantity}
+                errorBag={errorBag}
+              />
             </div>
             {/* Notas */}
             <div>
@@ -503,143 +436,22 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
               ) : null}
             </div>
           </div>
-          {/* Right Column - Summary */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-0 bg-slate-50 rounded-xl p-5 border border-slate-200">
-              <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-300">
-                <ShoppingCart className="text-custom-gold" size={20} />
-                <h3 className="text-lg font-bold text-slate-800">Resumen de Orden</h3>
-              </div>
-              {orderItems.length === 0 ? (
-                <div className="text-center py-8">
-                  <ShoppingCart className="mx-auto text-slate-300 mb-2" size={48} />
-                  <p className="text-slate-500 text-sm">No hay productos agregados</p>
-                </div>
-              ) : (
-                <div className="space-y-3 mb-4 max-h-[400px] overflow-y-auto pr-2">
-                  {orderItems.map((item) => (
-                    <div
-                      key={item.itemId}
-                      className="p-3 bg-white rounded-lg border border-slate-200"
-                    >
-                      <div className="flex items-start gap-3 mb-2">
-                        {item.product.image ? (
-                          <img
-                            src={item.product.image}
-                            alt={item.product.name}
-                            className="w-12 h-12 rounded object-cover"
-                          />
-                        ) : null}
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-slate-800 text-sm truncate">
-                            {item.product.name}
-                          </p>
-                          <p className="text-xs text-slate-600">
-                            ${item.product.price} × {item.quantity}
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end gap-2">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              aria-label="Disminuir cantidad"
-                              title="Disminuir cantidad"
-                              onClick={() => updateQuantity(item.itemId, -1)}
-                              className="py-1 px-2 cursor-pointer bg-slate-100 rounded"
-                            >
-                              -
-                            </button>
-                            <span className="font-semibold">{item.quantity}</span>
-                            <button
-                              type="button"
-                              aria-label="Aumentar cantidad"
-                              title="Aumentar cantidad"
-                              onClick={() => updateQuantity(item.itemId, 1)}
-                              className="py-1 px-2 cursor-pointer bg-custom-brown text-white rounded"
-                            >
-                              +
-                            </button>
-                          </div>
-                          <div>
-                            <button
-                              type="button"
-                              aria-label="Editar item"
-                              title="Editar item"
-                              onClick={() => {
-                                setEditingItem(item);
-                                setSelectedProduct(item.product);
-                                setSelectedVariants(
-                                  new Set((item.selectedVariants || []).map((v) => v.id))
-                                );
-                                setVariantQuantity(item.quantity);
-                              }}
-                              className="text-xs cursor-pointer text-blue-600 hover:underline mr-2"
-                            >
-                              Editar
-                            </button>
-                            <button
-                              type="button"
-                              aria-label="Eliminar item"
-                              title="Eliminar item"
-                              onClick={() => removeItem(item.itemId)}
-                              className="text-xs cursor-pointer text-red-600 hover:underline"
-                            >
-                              Eliminar
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                      {item.selectedVariants && item.selectedVariants.length > 0 && (
-                        <div className="pl-3 mb-2 space-y-1">
-                          {item.selectedVariants.map((variant) => (
-                            <div
-                              key={variant.id}
-                              className="flex items-center justify-between text-xs"
-                            >
-                              <span className="text-slate-600">+ {variant.name}</span>
-                              <span className="text-slate-700 font-medium">
-                                ${variant.priceModifier?.toFixed(2) || '0.00'}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                        <p className="text-sm font-bold text-custom-brown">
-                          ${getItemTotal(item).toFixed(2)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="border-t border-slate-300 pt-4 mt-4">
-                <div className="flex justify-between items-center mb-4">
-                  <span className="text-lg font-bold text-slate-800">Total:</span>
-                  <span className="text-2xl font-bold text-custom-brown">${total.toFixed(2)}</span>
-                </div>
-                <div className="space-y-2">
-                  <button
-                    type="button"
-                    title="Guardar Cambios"
-                    onClick={handleSubmit}
-                    disabled={!selectedTable || orderItems.length === 0 || loading}
-                    className="w-full cursor-pointer px-4 py-3 bg-custom-gold hover:bg-custom-gold/70 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors shadow-lg hover:shadow-xl disabled:shadow-none"
-                  >
-                    {loading ? 'Guardando...' : 'Guardar Cambios'}
-                  </button>
-                  <button
-                    title="Cancelar"
-                    type="button"
-                    onClick={handleClose}
-                    className="w-full cursor-pointer px-4 py-3 bg-white hover:bg-slate-100 text-slate-700 font-medium rounded-lg border border-slate-300 transition-colors"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <OrderSummary
+            orderItems={orderItems}
+            getItemTotal={getItemTotal}
+            total={total}
+            updateQuantity={updateQuantity}
+            setEditingItem={setEditingItem}
+            setSelectedProduct={setSelectedProduct}
+            setSelectedVariants={setSelectedVariants}
+            setVariantQuantity={setVariantQuantity}
+            removeItem={removeItem}
+            handleSubmit={handleSubmit}
+            handleClose={handleClose}
+            loading={loading}
+            selectedTable={selectedTable}
+            isEdit
+          />
         </div>
       </Modal>
       <VariantModal
