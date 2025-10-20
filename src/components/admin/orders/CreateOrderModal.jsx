@@ -26,22 +26,15 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
   const [variantQuantity, setVariantQuantity] = useState(1);
   const [editingItem, setEditingItem] = useState(null);
 
+  // Cargar tablas solo una vez al abrir el modal
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-
-    const fetchData = async () => {
+    const fetchTables = async () => {
       setLoading(true);
       try {
-        const [tablesRes, productsRes] = await Promise.all([
-          axiosClient.get('/tables', { signal: controller.signal }),
-          axiosClient.get('/products', {
-            signal: controller.signal,
-            params: debouncedSearchTerm ? { search: debouncedSearchTerm } : {},
-          }),
-        ]);
+        const tablesRes = await axiosClient.get('/tables', { signal: controller.signal });
         setTables(tablesRes.data?.data || []);
-        setProducts(productsRes.data?.data || []);
       } catch (err) {
         if (
           controller.signal.aborted ||
@@ -50,13 +43,39 @@ export default function CreateOrderModal({ open = false, onClose, onCreate }) {
         )
           return;
         setTables([]);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    };
+    fetchTables();
+    return () => controller.abort();
+  }, [open]);
+
+  // Buscar productos cada vez que cambia el término de búsqueda o se abre el modal
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        const productsRes = await axiosClient.get('/products', {
+          signal: controller.signal,
+          params: debouncedSearchTerm ? { search: debouncedSearchTerm } : {},
+        });
+        setProducts(productsRes.data?.data || []);
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err?.name === 'CanceledError' ||
+          err?.code === 'ERR_CANCELED'
+        )
+          return;
         setProducts([]);
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     };
-
-    fetchData();
+    fetchProducts();
     return () => controller.abort();
   }, [open, debouncedSearchTerm]);
 
