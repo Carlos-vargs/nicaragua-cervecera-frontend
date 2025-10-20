@@ -16,6 +16,7 @@ function OrderSummary({
   loading,
   selectedTable,
   isEdit = false,
+  isBilled = false,
 }) {
   return (
     <div className="lg:col-span-1">
@@ -59,7 +60,8 @@ function OrderSummary({
                         aria-label="Disminuir cantidad"
                         title="Disminuir cantidad"
                         onClick={() => updateQuantity(item.itemId, -1)}
-                        className="py-1 px-2 cursor-pointer bg-slate-100 rounded"
+                        className={`py-1 px-2 cursor-pointer bg-slate-100 rounded disabled:bg-slate-200 disabled:cursor-not-allowed`}
+                        disabled={isBilled}
                       >
                         -
                       </button>
@@ -69,7 +71,8 @@ function OrderSummary({
                         aria-label="Aumentar cantidad"
                         title="Aumentar cantidad"
                         onClick={() => updateQuantity(item.itemId, 1)}
-                        className="py-1 px-2 cursor-pointer bg-custom-brown text-white rounded"
+                        className={`py-1 px-2 cursor-pointer bg-custom-brown text-white rounded disabled:bg-slate-200 disabled:cursor-not-allowed`}
+                        disabled={isBilled}
                       >
                         +
                       </button>
@@ -87,7 +90,8 @@ function OrderSummary({
                           );
                           setVariantQuantity(item.quantity);
                         }}
-                        className="text-xs cursor-pointer text-blue-600 hover:underline mr-2"
+                        className="text-xs cursor-pointer text-blue-600 hover:underline mr-2 disabled:text-slate-400 disabled:cursor-not-allowed"
+                        disabled={isBilled}
                       >
                         Editar
                       </button>
@@ -96,7 +100,8 @@ function OrderSummary({
                         aria-label="Eliminar item"
                         title="Eliminar item"
                         onClick={() => removeItem(item.itemId)}
-                        className="text-xs cursor-pointer text-red-600 hover:underline"
+                        className="text-xs cursor-pointer text-red-600 hover:underline disabled:text-slate-400 disabled:cursor-not-allowed"
+                        disabled={isBilled}
                       >
                         Eliminar
                       </button>
@@ -137,18 +142,26 @@ function OrderSummary({
           <div className="space-y-2">
             <button
               type="button"
-              title={isEdit ? 'Guardar Cambios' : 'Crear Orden'}
+              title={isBilled ? 'Facturado' : isEdit ? 'Guardar Cambios' : 'Crear Orden'}
               onClick={handleSubmit}
-              disabled={!selectedTable || orderItems.length === 0 || loading}
-              className="w-full cursor-pointer px-4 py-3 bg-custom-gold hover:bg-custom-gold/70 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors shadow-lg hover:shadow-xl disabled:shadow-none"
+              disabled={isBilled || !selectedTable || orderItems.length === 0 || loading}
+              className={`w-full cursor-pointer px-4 py-3 font-medium rounded-lg transition-colors shadow-lg hover:shadow-xl disabled:shadow-none
+                ${
+                  isBilled
+                    ? 'bg-green-600 text-white disabled:bg-green-600 disabled:text-white'
+                    : 'bg-custom-gold hover:bg-custom-gold/70 text-white disabled:bg-slate-300 disabled:text-white'
+                }
+                disabled:cursor-not-allowed`}
             >
-              {loading
-                ? isEdit
-                  ? 'Guardando...'
-                  : 'Creando...'
-                : isEdit
-                  ? 'Guardar Cambios'
-                  : 'Crear Orden'}
+              {isBilled
+                ? 'Facturado'
+                : loading
+                  ? isEdit
+                    ? 'Guardando...'
+                    : 'Creando...'
+                  : isEdit
+                    ? 'Guardar Cambios'
+                    : 'Crear Orden'}
             </button>
             <button
               onClick={handleClose}
@@ -178,6 +191,7 @@ OrderSummary.propTypes = {
   loading: PropTypes.bool.isRequired,
   selectedTable: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   isEdit: PropTypes.bool,
+  isBilled: PropTypes.bool,
 };
 
 export default OrderSummary;

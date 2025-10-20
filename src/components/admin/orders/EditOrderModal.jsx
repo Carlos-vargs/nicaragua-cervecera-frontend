@@ -11,6 +11,7 @@ import VariantModal from './VariantModal';
 import { ORDER_STATUSES, normalizeOrderStatus } from '../../../constants/orders';
 
 export default function EditOrderModal({ open = false, onClose, order, onSave }) {
+  const isBilled = normalizeOrderStatus(order?.status) === 'Facturado';
   // Core state mirroring CreateOrderModal with pre-filled order data
   const [tables, setTables] = useState([]);
   const [products, setProducts] = useState([]);
@@ -341,7 +342,7 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
                       classNamePrefix="select"
                       placeholder="Selecciona una mesa"
                       isClearable={false}
-                      isDisabled={loading}
+                      isDisabled={loading || isBilled}
                       noOptionsMessage={() => 'No hay mesas disponibles'}
                       styles={{
                         control: (base) => ({
@@ -382,7 +383,7 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
                       classNamePrefix="select"
                       placeholder="Selecciona estado"
                       isClearable={false}
-                      isDisabled={loading}
+                      isDisabled={loading || isBilled}
                       noOptionsMessage={() => 'No hay estados disponibles'}
                       styles={{
                         control: (base) => ({
@@ -411,12 +412,14 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
               <ProductGrid
                 products={products}
                 searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                addToOrder={addToOrder}
-                setSelectedProduct={setSelectedProduct}
-                setSelectedVariants={setSelectedVariants}
-                setVariantQuantity={setVariantQuantity}
+                setSearchTerm={isBilled ? () => {} : setSearchTerm}
+                addToOrder={isBilled ? () => {} : addToOrder}
+                setSelectedProduct={isBilled ? () => {} : setSelectedProduct}
+                setSelectedVariants={isBilled ? () => {} : setSelectedVariants}
+                setVariantQuantity={isBilled ? () => {} : setVariantQuantity}
                 errorBag={errorBag}
+                disabled={isBilled}
+                isBilled={isBilled}
               />
             </div>
             {/* Notas */}
@@ -426,10 +429,11 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
               </label>
               <textarea
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={isBilled ? () => {} : (e) => setNotes(e.target.value)}
                 placeholder="Instrucciones especiales, alergias, etc."
                 rows={3}
                 className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all resize-none"
+                disabled={isBilled}
               />
               {errorBag.notes ? (
                 <span className="text-sm text-red-500">{errorBag.notes[0]}</span>
@@ -440,17 +444,19 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
             orderItems={orderItems}
             getItemTotal={getItemTotal}
             total={total}
-            updateQuantity={updateQuantity}
-            setEditingItem={setEditingItem}
-            setSelectedProduct={setSelectedProduct}
-            setSelectedVariants={setSelectedVariants}
-            setVariantQuantity={setVariantQuantity}
-            removeItem={removeItem}
-            handleSubmit={handleSubmit}
+            updateQuantity={isBilled ? () => {} : updateQuantity}
+            setEditingItem={isBilled ? () => {} : setEditingItem}
+            setSelectedProduct={isBilled ? () => {} : setSelectedProduct}
+            setSelectedVariants={isBilled ? () => {} : setSelectedVariants}
+            setVariantQuantity={isBilled ? () => {} : setVariantQuantity}
+            removeItem={isBilled ? () => {} : removeItem}
+            handleSubmit={isBilled ? () => {} : handleSubmit}
             handleClose={handleClose}
             loading={loading}
             selectedTable={selectedTable}
             isEdit
+            disabled={isBilled}
+            isBilled={isBilled}
           />
         </div>
       </Modal>
@@ -459,18 +465,21 @@ export default function EditOrderModal({ open = false, onClose, order, onSave })
         isOpen={!!selectedProduct}
         editingItem={editingItem}
         selectedVariants={selectedVariants}
-        onToggleVariant={toggleVariant}
+        onToggleVariant={isBilled ? () => {} : toggleVariant}
         quantity={variantQuantity}
-        onIncrease={() => setVariantQuantity(variantQuantity + 1)}
-        onDecrease={() => setVariantQuantity(Math.max(1, variantQuantity - 1))}
+        onIncrease={isBilled ? () => {} : () => setVariantQuantity(variantQuantity + 1)}
+        onDecrease={
+          isBilled ? () => {} : () => setVariantQuantity(Math.max(1, variantQuantity - 1))
+        }
         onClose={() => {
           setSelectedProduct(null);
           setEditingItem(null);
           setSelectedVariants(new Set());
           setVariantQuantity(1);
         }}
-        onConfirm={handleConfirmVariants}
+        onConfirm={isBilled ? () => {} : handleConfirmVariants}
         getModalTotal={getVariantModalTotal}
+        disabled={isBilled}
       />
     </>
   );
