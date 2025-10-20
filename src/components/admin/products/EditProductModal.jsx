@@ -19,7 +19,7 @@ const discountTypeOptions = [
 ];
 const currencyOptions = [
   { value: 'NIO', label: 'NIO' },
-  { value: 'USD', label: 'USD' },
+  // { value: 'USD', label: 'USD' },
 ];
 
 const initialForm = {
