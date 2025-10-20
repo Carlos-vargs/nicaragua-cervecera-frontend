@@ -1,6 +1,7 @@
 import { ShoppingCart } from 'lucide-react';
+import PropTypes from 'prop-types';
 
-export default function OrderSummary({
+function OrderSummary({
   orderItems,
   getItemTotal,
   total,
@@ -14,13 +15,16 @@ export default function OrderSummary({
   handleClose,
   loading,
   selectedTable,
+  isEdit = false,
 }) {
   return (
     <div className="lg:col-span-1">
       <div className="sticky top-0 bg-slate-50 rounded-xl p-5 border border-slate-200">
         <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-300">
           <ShoppingCart className="text-custom-gold" size={20} />
-          <h3 className="text-lg font-bold text-slate-800">Resumen de Orden</h3>
+          <h3 className="text-lg font-bold text-slate-800">
+            {isEdit ? 'Editar Orden' : 'Resumen de Orden'}
+          </h3>
         </div>
 
         {orderItems.length === 0 ? (
@@ -133,12 +137,18 @@ export default function OrderSummary({
           <div className="space-y-2">
             <button
               type="button"
-              title="Crear Orden"
+              title={isEdit ? 'Guardar Cambios' : 'Crear Orden'}
               onClick={handleSubmit}
               disabled={!selectedTable || orderItems.length === 0 || loading}
               className="w-full cursor-pointer px-4 py-3 bg-custom-gold hover:bg-custom-gold/70 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors shadow-lg hover:shadow-xl disabled:shadow-none"
             >
-              {loading ? 'Creando...' : 'Crear Orden'}
+              {loading
+                ? isEdit
+                  ? 'Guardando...'
+                  : 'Creando...'
+                : isEdit
+                  ? 'Guardar Cambios'
+                  : 'Crear Orden'}
             </button>
             <button
               onClick={handleClose}
@@ -152,3 +162,22 @@ export default function OrderSummary({
     </div>
   );
 }
+
+OrderSummary.propTypes = {
+  orderItems: PropTypes.array.isRequired,
+  getItemTotal: PropTypes.func.isRequired,
+  total: PropTypes.number.isRequired,
+  updateQuantity: PropTypes.func.isRequired,
+  setEditingItem: PropTypes.func.isRequired,
+  setSelectedProduct: PropTypes.func.isRequired,
+  setSelectedVariants: PropTypes.func.isRequired,
+  setVariantQuantity: PropTypes.func.isRequired,
+  removeItem: PropTypes.func.isRequired,
+  handleSubmit: PropTypes.func.isRequired,
+  handleClose: PropTypes.func.isRequired,
+  loading: PropTypes.bool.isRequired,
+  selectedTable: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  isEdit: PropTypes.bool,
+};
+
+export default OrderSummary;

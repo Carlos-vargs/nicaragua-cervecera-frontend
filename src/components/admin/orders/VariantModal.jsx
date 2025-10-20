@@ -39,7 +39,7 @@ export default function VariantModal({
         {/* Header */}
         <div className="relative">
           <img
-            src={product.uploads[0]?.url}
+            src={product.uploads[0]?.url || '/placeholder-image.png'}
             alt={product.name}
             className="w-full h-48 object-contain bg-white"
           />
