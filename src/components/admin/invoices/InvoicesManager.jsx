@@ -1,22 +1,16 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { Search, Eye, Download, DollarSign } from 'lucide-react';
+import { useEffect, useState, useCallback } from 'react';
+import { Search } from 'lucide-react';
 import { useDebounce } from 'use-debounce';
-import {
-  fetchInvoices,
-  createInvoice,
-  updateInvoice,
-  deleteInvoice,
-} from '../../../services/invoices.js';
+import { fetchInvoices, updateInvoice, deleteInvoice } from '../../../services/invoices.js';
 import InvoicesTable from './InvoicesTable';
-import CreateInvoiceModal from './CreateInvoiceModal';
 import EditInvoiceModal from './EditInvoiceModal';
 import DeleteInvoiceModal from './DeleteInvoiceModal';
+import { toast } from 'react-toastify';
 
 const InvoicesManager = () => {
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
-  const [showCreate, setShowCreate] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -32,7 +26,8 @@ const InvoicesManager = () => {
 
       setInvoices(payload);
     } catch (e) {
-      // Manejar error
+      console.error('Error fetching invoices:', e);
+      toast.error('Error al cargar las facturas. Por favor, inténtalo de nuevo.');
     }
     setLoading(false);
   }, [debouncedSearchTerm]);
@@ -40,12 +35,6 @@ const InvoicesManager = () => {
   useEffect(() => {
     loadInvoices();
   }, [debouncedSearchTerm, loadInvoices]);
-
-  const handleCreate = async (invoiceData) => {
-    await createInvoice(invoiceData);
-    setShowCreate(false);
-    loadInvoices();
-  };
 
   const handleEdit = async (invoiceData) => {
     if (!selectedInvoice) return;
@@ -102,9 +91,6 @@ const InvoicesManager = () => {
           />
         )}
       </div>
-      {showCreate && (
-        <CreateInvoiceModal onClose={() => setShowCreate(false)} onCreate={handleCreate} />
-      )}
       {showDelete && selectedInvoice && (
         <DeleteInvoiceModal
           invoice={selectedInvoice}
