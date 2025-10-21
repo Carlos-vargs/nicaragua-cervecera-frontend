@@ -1,10 +1,24 @@
 import { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import Modal from '../../Modal';
-import { Printer, DollarSign, CreditCard, Banknote, Receipt } from 'lucide-react';
+import { Printer, DollarSign, CreditCard, Banknote, Receipt, RefreshCw } from 'lucide-react';
 import axiosClient from '../../../services/axios';
 
 export default function EditInvoiceModal({ open = false, onClose, invoiceId, onSave }) {
+  // Estado para datos formateados
+  const [formattedData, setFormattedData] = useState({
+    subtotal_formatted: '',
+    iva_formatted: '',
+    total_formatted: '',
+    amount_received_formatted: '',
+    change_formatted: '',
+    product_currency: '',
+    product_currency_symbol: '',
+  });
+
+  // Tipo de cambio actual (puede usarse para cálculos posteriores)
+  const EXCHANGE_RATE = 36.8;
+
   useEffect(() => {
     let active = true;
     const fetchInvoice = async () => {
@@ -25,6 +39,15 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
           change: payload.change || 0,
         });
         setOrderProducts(Array.isArray(payload?.order?.products) ? payload?.order?.products : []);
+        setFormattedData({
+          subtotal_formatted: payload.subtotal_formatted || '',
+          iva_formatted: payload.iva_formatted || '',
+          total_formatted: payload.total_formatted || '',
+          amount_received_formatted: payload.amount_received_formatted || '',
+          change_formatted: payload.change_formatted || '',
+          product_currency: payload.product_currency || '',
+          product_currency_symbol: payload.product_currency_symbol || '',
+        });
       } catch {
         setFormData({
           order_id: '',
@@ -37,6 +60,15 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
           change: 0,
         });
         setOrderProducts([]);
+        setFormattedData({
+          subtotal_formatted: '',
+          iva_formatted: '',
+          total_formatted: '',
+          amount_received_formatted: '',
+          change_formatted: '',
+          product_currency: '',
+          product_currency_symbol: '',
+        });
       }
       setErrorBag({});
     };
@@ -61,21 +93,30 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
   const [orderProducts, setOrderProducts] = useState([]);
   const receiptRef = useRef(null);
 
-  // Calcular cambio
+  // Calcular cambio considerando moneda
   const calculateChange = () => {
-    const received = parseFloat(formData.amount_received) || 0;
-    const change = received - formData.total;
-    return change >= 0 ? change : 0;
+    let receivedCordoba = parseFloat(formData.amount_received) || 0;
+    if (formData.currency === 'USD') {
+      receivedCordoba = receivedCordoba * EXCHANGE_RATE;
+    }
+    const changeCordoba = receivedCordoba - formData.total;
+    return changeCordoba >= 0 ? changeCordoba : 0;
   };
 
-  // Validar formulario
+  // Validar formulario considerando moneda
   const validateForm = () => {
     const newErrors = {};
-    if (!formData.amount_received || parseFloat(formData.amount_received) <= 0) {
+    const received = parseFloat(formData.amount_received) || 0;
+    let receivedCordoba = received;
+    if (formData.currency === 'USD') {
+      receivedCordoba = received * EXCHANGE_RATE;
+    }
+    if (!formData.amount_received || received <= 0) {
       newErrors.amount_received = 'Ingresa el monto recibido';
     }
-    if (parseFloat(formData.amount_received) < formData.total) {
-      newErrors.amount_received = 'El monto recibido debe ser mayor o igual al total';
+    // Validar usando el monto recibido convertido a NIO
+    if (receivedCordoba < formData.total) {
+      newErrors.amount_received = `El monto recibido debe ser mayor o igual al total (${formData.currency === 'USD' ? received.toFixed(2) + ' USD ≈ ' + receivedCordoba.toFixed(2) + ' NIO' : formData.total + ' NIO'})`;
     }
     setErrorBag(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -84,13 +125,22 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
   // Guardar cambios
   const handleSubmit = async () => {
     if (!validateForm()) return;
-    const dataToSave = {
-      ...formData,
-      amount_received: parseFloat(formData.amount_received),
-      change: calculateChange(),
+    let amountReceived = parseFloat(formData.amount_received) || 0;
+    let amountReceivedCordoba = amountReceived;
+    if (formData.currency === 'USD') {
+      amountReceivedCordoba = amountReceived * EXCHANGE_RATE;
+    }
+    // Enviar en centavos
+    const payload = {
+      order_id: formData.order_id,
+      payment_method: formData.payment_method,
+      currency: formData.currency,
+      amount_received: Math.round(amountReceived * 100), // en centavos, en moneda seleccionada
+      amount_received_cordoba: Math.round(amountReceivedCordoba * 100), // en centavos, cordoba
+      change: Math.round(calculateChange() * 100), // en centavos, cordoba
     };
     try {
-      if (onSave) await onSave(dataToSave);
+      if (onSave) await onSave(payload);
       handleClose();
     } catch (err) {
       setErrorBag({ general: err.message || 'Error al guardar factura' });
@@ -232,17 +282,19 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
               <div className="flex justify-between items-center">
                 <span className="text-slate-600">Subtotal:</span>
                 <span className="font-semibold text-slate-800">
-                  ${formData.subtotal.toFixed(2)}
+                  {formattedData.subtotal_formatted || `$${formData.subtotal.toFixed(2)}`}
                 </span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-600">IVA (15%):</span>
-                <span className="font-semibold text-slate-800">${formData.iva.toFixed(2)}</span>
+                <span className="font-semibold text-slate-800">
+                  {formattedData.iva_formatted || `$${formData.iva.toFixed(2)}`}
+                </span>
               </div>
               <div className="flex justify-between items-center pt-3 border-t-2 border-slate-300">
                 <span className="text-lg font-bold text-slate-800">Total:</span>
                 <span className="text-2xl font-bold text-blue-600">
-                  ${formData.total.toFixed(2)}
+                  {formattedData.total_formatted || `$${formData.total.toFixed(2)}`}
                 </span>
               </div>
             </div>
@@ -274,7 +326,7 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
           {/* Moneda */}
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-2">Moneda</label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 mb-2">
               {currencies.map((curr) => {
                 const isSelected = formData.currency === curr;
                 return (
@@ -292,6 +344,12 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
                 );
               })}
             </div>
+            {formData.currency === 'USD' && (
+              <div className="flex items-center gap-2 text-xs text-blue-700 mt-1">
+                <RefreshCw className="size-3" />
+                <span>El cambio actual es 1 USD = {EXCHANGE_RATE.toFixed(2)} NIO</span>
+              </div>
+            )}
           </div>
           {/* Monto recibido */}
           <div>
@@ -317,22 +375,39 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
                 }`}
               />
             </div>
+            {/* Mostrar conversión a NIO si la moneda es USD */}
+            {formData.currency === 'USD' && formData.amount_received && (
+              <p className="text-xs text-blue-700 mt-1">
+                {parseFloat(formData.amount_received).toFixed(2)} USD ≈{' '}
+                {(parseFloat(formData.amount_received) * EXCHANGE_RATE).toLocaleString('en-US', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })}{' '}
+                NIO
+              </p>
+            )}
             {errorBag.amount_received && (
               <p className="text-red-500 text-xs mt-1">{errorBag.amount_received}</p>
             )}
           </div>
           {/* Cambio */}
-          {formData.amount_received && parseFloat(formData.amount_received) >= formData.total && (
-            <div className="bg-green-50 border-2 border-green-200 rounded-xl p-4">
-              <div className="flex justify-between items-center">
-                <span className="text-green-700 font-medium">Cambio a devolver:</span>
-                <span className="text-2xl font-bold text-green-600">
-                  {formData.currency === 'NIO' ? 'C$' : '$'}
-                  {calculateChange().toFixed(2)}
-                </span>
+          {formData.amount_received &&
+            parseFloat(formData.amount_received) *
+              (formData.currency === 'USD' ? EXCHANGE_RATE : 1) >=
+              formData.total && (
+              <div className="bg-green-50 border-2 border-green-200 rounded-xl p-4">
+                <div className="flex justify-between items-center">
+                  <span className="text-green-700 font-medium">Cambio a devolver:</span>
+                  <span className="text-2xl font-bold text-green-600">
+                    C${' '}
+                    {calculateChange().toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                </div>
               </div>
-            </div>
-          )}
+            )}
           {/* Error general */}
           {errorBag.general && <p className="text-red-500 text-xs mt-2">{errorBag.general}</p>}
         </div>
@@ -378,11 +453,6 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
                             {variant.price_modifier?.toFixed(2) ?? '0.00'}
                           </span>
                         ))}
-                      <span className="text-xs text-slate-700 font-bold pt-1">
-                        Total: {item.product?.currency_symbol || 'C$'}{' '}
-                        {item.total?.toFixed(2) ??
-                          ((item.product?.price ?? item.price) * item.quantity).toFixed(2)}
-                      </span>
                     </div>
                   ))
                 )}
@@ -482,6 +552,6 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
 EditInvoiceModal.propTypes = {
   open: PropTypes.bool,
   onClose: PropTypes.func.isRequired,
-  invoiceId: PropTypes.string,
+  invoiceId: PropTypes.number,
   onSave: PropTypes.func,
 };
