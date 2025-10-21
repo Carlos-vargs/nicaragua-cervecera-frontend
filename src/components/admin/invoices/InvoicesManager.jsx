@@ -47,8 +47,9 @@ const InvoicesManager = () => {
     loadInvoices();
   };
 
-  const handleEdit = async (id, invoiceData) => {
-    await updateInvoice(id, invoiceData);
+  const handleEdit = async (invoiceData) => {
+    if (!selectedInvoice) return;
+    await updateInvoice(selectedInvoice.id, invoiceData);
     setShowEdit(false);
     loadInvoices();
   };
@@ -92,11 +93,12 @@ const InvoicesManager = () => {
             setShowDelete(true);
           }}
         />
-        {showEdit && selectedInvoice && (
+        {selectedInvoice && (
           <EditInvoiceModal
-            invoice={selectedInvoice}
+            open={showEdit}
+            invoiceId={selectedInvoice?.id}
             onClose={() => setShowEdit(false)}
-            onEdit={handleEdit}
+            onSave={handleEdit}
           />
         )}
       </div>
