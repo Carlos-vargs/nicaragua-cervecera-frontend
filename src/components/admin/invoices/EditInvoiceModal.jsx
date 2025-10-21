@@ -220,7 +220,7 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
           {/* Resumen de totales y productos */}
           <div className="bg-slate-50 rounded-xl p-5 border border-slate-200">
             <h3 className="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-              <Receipt size={20} className="text-blue-600" /> Resumen de Orden
+              <Receipt size={20} className="text-custom-brown" /> Resumen de Orden
             </h3>
             {/* Detalle de productos */}
             <div className="mb-4">
@@ -293,7 +293,7 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
               </div>
               <div className="flex justify-between items-center pt-3 border-t-2 border-slate-300">
                 <span className="text-lg font-bold text-slate-800">Total:</span>
-                <span className="text-2xl font-bold text-blue-600">
+                <span className="text-2xl font-bold text-custom-brown">
                   {formattedData.total_formatted || `$${formData.total.toFixed(2)}`}
                 </span>
               </div>
@@ -312,8 +312,8 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
                     onClick={() => setFormData({ ...formData, payment_method: method.value })}
                     className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
                       isSelected
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-slate-200 bg-white hover:border-blue-300 text-slate-600'
+                        ? 'border-custom-gold bg-custom-gold/10 text-custom-brown'
+                        : 'border-slate-200 bg-white hover:border-custom-gold text-slate-600'
                     }`}
                   >
                     <Icon size={24} />
@@ -335,8 +335,8 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
                     onClick={() => setFormData({ ...formData, currency: curr })}
                     className={`py-3 px-4 rounded-lg border-2 font-semibold transition-all ${
                       isSelected
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-slate-200 bg-white hover:border-blue-300 text-slate-600'
+                        ? 'border-custom-gold bg-custom-gold/10 text-custom-brown'
+                        : 'border-slate-200 bg-white hover:border-custom-gold text-slate-600'
                     }`}
                   >
                     {curr}
@@ -345,7 +345,7 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
               })}
             </div>
             {formData.currency === 'USD' && (
-              <div className="flex items-center gap-2 text-xs text-blue-700 mt-1">
+              <div className="flex items-center gap-2 text-xs text-custom-brown mt-1">
                 <RefreshCw className="size-3" />
                 <span>El cambio actual es 1 USD = {EXCHANGE_RATE.toFixed(2)} NIO</span>
               </div>
@@ -370,14 +370,14 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
                   if (errorBag.amount_received) setErrorBag({ ...errorBag, amount_received: '' });
                 }}
                 placeholder="0.00"
-                className={`w-full pl-12 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all text-lg ${
+                className={`w-full pl-12 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all text-lg ${
                   errorBag.amount_received ? 'border-red-500' : 'border-slate-300'
                 }`}
               />
             </div>
             {/* Mostrar conversión a NIO si la moneda es USD */}
             {formData.currency === 'USD' && formData.amount_received && (
-              <p className="text-xs text-blue-700 mt-1">
+              <p className="text-xs text-custom-brown mt-1">
                 {parseFloat(formData.amount_received).toFixed(2)} USD ≈{' '}
                 {(parseFloat(formData.amount_received) * EXCHANGE_RATE).toLocaleString('en-US', {
                   minimumFractionDigits: 2,
