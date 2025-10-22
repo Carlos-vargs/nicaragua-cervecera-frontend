@@ -99,4 +99,9 @@ export default function ProductGrid({
       ) : null}
     </>
   );
+  ProductGrid.propTypes = {
+    open: PropTypes.bool,
+    onClose: PropTypes.func.isRequired,
+    onCreate: PropTypes.func,
+  };
 }
