@@ -270,7 +270,9 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                 onChange={handleChange}
                 placeholder="Nombre del producto"
                 className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all ${
-                  errorBag.name ? 'border-red-500' : 'border-slate-300 hover:border-custom-gold text-slate-600'
+                  errorBag.name
+                    ? 'border-red-500'
+                    : 'border-slate-300 hover:border-custom-gold text-slate-600'
                 }`}
                 required
                 autoComplete="off"
@@ -297,7 +299,9 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                     onChange={handleChange}
                     placeholder="0.00"
                     className={`w-full pl-8 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all ${
-                      errorBag.price ? 'border-red-500' : 'border-slate-300 hover:border-custom-gold text-slate-600'
+                      errorBag.price
+                        ? 'border-red-500'
+                        : 'border-slate-300 hover:border-custom-gold text-slate-600'
                     }`}
                     autoComplete="off"
                     required
@@ -356,7 +360,9 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                   onChange={handleChange}
                   placeholder="0"
                   className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all ${
-                    errorBag.stock ? 'border-red-500' : 'border-slate-300 hover:border-custom-gold text-slate-600'
+                    errorBag.stock
+                      ? 'border-red-500'
+                      : 'border-slate-300 hover:border-custom-gold text-slate-600'
                   }`}
                   autoComplete="off"
                   required
@@ -441,7 +447,9 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                   onChange={handleChange}
                   placeholder="0.00"
                   className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all ${
-                    errorBag.discount_value ? 'border-red-500' : 'border-slate-300 hover:border-custom-gold text-slate-600'
+                    errorBag.discount_value
+                      ? 'border-red-500'
+                      : 'border-slate-300 hover:border-custom-gold text-slate-600'
                   }`}
                   autoComplete="off"
                 />
@@ -498,7 +506,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                     Selecciona o crea opciones personalizables
                   </p>
                 </div>
-                <div className="flex items-center gap-1 px-2 py-1 bg-emerald-100 text-emerald-700 rounded-lg text-xs font-medium">
+                <div className="flex items-center gap-1 px-2 py-1 bg-custom-gold text-custom-brown rounded-lg text-xs font-medium">
                   <Tag size={14} />
                   {selectedVariantIds.length}
                 </div>
@@ -542,21 +550,21 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                         onClick={() => toggleVariant(variant)}
                         className={`w-full flex items-center justify-between p-3 rounded-lg border-2 transition-all ${
                           isSelected
-                            ? 'border-customgold bg-custom-gold/20'
-                            : 'border-slate-200 bg-white hover:border-emerald-300'
+                            ? 'border-custom-gold bg-custom-gold/10'
+                            : 'border-slate-200 bg-white hover:border-custom-gold'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <div
                             className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
-                              isSelected ? 'bg-emerald-600 border-emerald-600' : 'border-slate-300'
+                              isSelected ? 'bg-custom-gold border-custom-gold' : 'border-slate-300'
                             }`}
                           >
                             {isSelected && <Check size={14} className="text-white" />}
                           </div>
                           <span
                             className={`font-medium text-sm ${
-                              isSelected ? 'text-emerald-900' : 'text-slate-800'
+                              isSelected ? 'text-custom-brown' : 'text-slate-800'
                             }`}
                           >
                             {variant.name}
@@ -564,7 +572,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                         </div>
                         <span
                           className={`text-sm font-semibold ${
-                            isSelected ? 'text-emerald-700' : 'text-slate-600'
+                            isSelected ? 'text-custom-brown' : 'text-slate-600'
                           }`}
                         >
                           {price > 0 ? '+' : ''}
@@ -589,7 +597,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                   <button
                     type="button"
                     onClick={() => setShowNewVariantForm(true)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-slate-100 border-2 border-dashed border-slate-300 hover:border-emerald-400 text-slate-600 hover:text-emerald-600 rounded-lg transition-all font-medium"
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-custom-gold/5 border-2 border-dashed border-slate-300 hover:border-custom-gold text-slate-600 hover:text-custom-brown rounded-lg transition-all font-medium"
                   >
                     <Plus size={18} />
                     Crear variante personalizada
@@ -615,7 +623,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                       value={newVariantName}
                       onChange={(e) => setNewVariantName(e.target.value)}
                       placeholder="Nombre de la variante"
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all text-sm"
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all text-sm"
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && newVariantName.trim()) {
                           e.preventDefault();
@@ -634,7 +642,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                           value={newVariantPrice}
                           onChange={(e) => setNewVariantPrice(e.target.value)}
                           placeholder="Precio"
-                          className="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all text-sm"
+                          className="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all text-sm"
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' && newVariantName.trim()) {
                               e.preventDefault();
@@ -669,7 +677,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                       .map((variant) => (
                         <div
                           key={variant.id}
-                          className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs"
+                          className="inline-flex items-center gap-1 px-2 py-1 bg-custom-gold/30 text-custom-brown rounded text-xs"
                         >
                           <span>{variant.name}</span>
                           <button
