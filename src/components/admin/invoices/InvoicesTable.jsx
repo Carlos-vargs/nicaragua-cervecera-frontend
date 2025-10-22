@@ -88,12 +88,12 @@ const InvoicesTable = ({ invoices, loading, onEdit, onDelete }) => {
                     >
                       <Eye className="w-4 h-4" />
                     </button>
-                    <button
+                    {/* <button
                       className="text-custom-gray hover:text-custom-black transition-colors"
                       onClick={() => onDelete(invoice)}
                     >
                       <Download className="w-4 h-4" />
-                    </button>
+                    </button> */}
                   </td>
                 </tr>
               ))
