@@ -288,7 +288,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 font-medium">
-                    $
+                    {form.currency === 'USD' ? '$' : 'C$'}
                   </span>
                   <input
                     type="number"
@@ -699,7 +699,8 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
         {/* Footer */}
         <div className="border-t border-slate-200 px-2 sm:px-4 py-3 bg-slate-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="text-sm text-slate-600">
-            <span className="font-medium">Vista Previa:</span> {form.name || 'Sin nombre'} - $
+            <span className="font-medium">Vista Previa:</span> {form.name || 'Sin nombre'} -{' '}
+            {form.currency === 'USD' ? '$' : 'C$'}
             {form.price || '0.00'}
             {selectedVariantIds.length > 0 && (
               <span className="ml-2 text-emerald-600">
