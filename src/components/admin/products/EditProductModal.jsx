@@ -269,8 +269,8 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                 value={form.name}
                 onChange={handleChange}
                 placeholder="Nombre del producto"
-                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all ${
-                  errorBag.name ? 'border-red-500' : 'border-slate-300'
+                className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all ${
+                  errorBag.name ? 'border-red-500' : 'border-slate-300 hover:border-custom-gold text-slate-600'
                 }`}
                 required
                 autoComplete="off"
@@ -296,8 +296,8 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                     value={form.price}
                     onChange={handleChange}
                     placeholder="0.00"
-                    className={`w-full pl-8 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all ${
-                      errorBag.price ? 'border-red-500' : 'border-slate-300'
+                    className={`w-full pl-8 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all ${
+                      errorBag.price ? 'border-red-500' : 'border-slate-300 hover:border-custom-gold text-slate-600'
                     }`}
                     autoComplete="off"
                     required
@@ -337,7 +337,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                   noOptionsMessage={() => 'No hay monedas disponibles'}
                 />
                 {errorBag.currency && (
-                  <p className="text-red-500 text-xs mt-1">{errorBag.currency[0]}</p>
+                  <p className="text-red-500 text-xs mt-1 ">{errorBag.currency[0]}</p>
                 )}
               </div>
             </div>
@@ -355,8 +355,8 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                   value={form.stock}
                   onChange={handleChange}
                   placeholder="0"
-                  className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all ${
-                    errorBag.stock ? 'border-red-500' : 'border-slate-300'
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all ${
+                    errorBag.stock ? 'border-red-500' : 'border-slate-300 hover:border-custom-gold text-slate-600'
                   }`}
                   autoComplete="off"
                   required
@@ -440,8 +440,8 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                   value={form.discount_value}
                   onChange={handleChange}
                   placeholder="0.00"
-                  className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all ${
-                    errorBag.discount_value ? 'border-red-500' : 'border-slate-300'
+                  className={`w-full px-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all ${
+                    errorBag.discount_value ? 'border-red-500' : 'border-slate-300 hover:border-custom-gold text-slate-600'
                   }`}
                   autoComplete="off"
                 />
@@ -460,7 +460,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                 onChange={handleChange}
                 placeholder="Describe el producto..."
                 rows={4}
-                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all resize-none"
+                className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all resize-none hover:border-custom-gold text-slate-600"
               />
             </div>
 
@@ -515,7 +515,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Buscar variantes disponibles..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all text-sm"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-custom-gold focus:border-transparent outline-none transition-all text-sm hover:border-custom-gold text-slate-600"
                 />
                 {searchQuery && (
                   <button
@@ -542,7 +542,7 @@ const EditProductModal = ({ open, onClose, product, onSave }) => {
                         onClick={() => toggleVariant(variant)}
                         className={`w-full flex items-center justify-between p-3 rounded-lg border-2 transition-all ${
                           isSelected
-                            ? 'border-emerald-500 bg-emerald-50'
+                            ? 'border-customgold bg-custom-gold/20'
                             : 'border-slate-200 bg-white hover:border-emerald-300'
                         }`}
                       >
