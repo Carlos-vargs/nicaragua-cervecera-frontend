@@ -1,7 +1,7 @@
-import React from 'react';
 import { Search, Plus } from 'lucide-react';
+import PropTypes from 'prop-types';
 
-export default function ProductGrid({
+function ProductGrid({
   products,
   searchTerm,
   setSearchTerm,
@@ -65,7 +65,10 @@ export default function ProductGrid({
               </div>
 
               <div className="flex h-11 flex-col items-start justify-between my-3">
-                <span className="text-xl font-bold text-custom-brown">${product.price}</span>
+                <span className="text-xl font-bold text-custom-brown">
+                  {product.currency_symbol}
+                  {product.price}
+                </span>
                 {product.variants && product.variants.length > 0 && (
                   <span className="text-xs text-custom-brown font-medium">
                     {product.variants.length} variante{product.variants.length > 1 ? 's' : ''}{' '}
@@ -99,9 +102,17 @@ export default function ProductGrid({
       ) : null}
     </>
   );
-  ProductGrid.propTypes = {
-    open: PropTypes.bool,
-    onClose: PropTypes.func.isRequired,
-    onCreate: PropTypes.func,
-  };
 }
+
+ProductGrid.propTypes = {
+  products: PropTypes.arrayOf(PropTypes.object).isRequired,
+  searchTerm: PropTypes.string,
+  setSearchTerm: PropTypes.func.isRequired,
+  addToOrder: PropTypes.func.isRequired,
+  setSelectedProduct: PropTypes.func.isRequired,
+  setSelectedVariants: PropTypes.func.isRequired,
+  setVariantQuantity: PropTypes.func.isRequired,
+  errorBag: PropTypes.object,
+};
+
+export default ProductGrid;

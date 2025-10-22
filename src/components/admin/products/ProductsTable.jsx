@@ -1,6 +1,5 @@
-import { format, parseISO } from 'date-fns';
-import { Edit2, Trash2, Shield, RotateCcw } from 'lucide-react';
-import Avatar from '../../Avatar';
+import { Edit2, Trash2 } from 'lucide-react';
+import PropTypes from 'prop-types';
 
 const ProductsTable = ({
   products = [],
@@ -15,9 +14,7 @@ const ProductsTable = ({
   if (error) {
     return <div className="p-6 text-center text-red-500">{error}</div>;
   }
-  const getRoleColor = (badgeColor = 'gray') => {
-    return `bg-${badgeColor}-100 text-${badgeColor}-800`;
-  };
+
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-gray-200">
@@ -51,7 +48,7 @@ const ProductsTable = ({
             <tr>
               <td colSpan={7} className="px-6 py-8 text-center text-custom-gray">
                 <span className="text-lg">
-                    Upss!... no encontramos ningún registro con lo que buscabas.
+                  Upss!... no encontramos ningún registro con lo que buscabas.
                 </span>
               </td>
             </tr>
@@ -60,7 +57,10 @@ const ProductsTable = ({
               <tr key={product.id}>
                 <td className="px-6 py-4 whitespace-nowrap">{product.name}</td>
                 <td className="px-6 py-4 whitespace-nowrap">{product.description}</td>
-                <td className="px-6 py-4 whitespace-nowrap">${product.price}</td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  {product.currency_symbol}
+                  {product.price}
+                </td>
                 <td className="px-6 py-4 whitespace-nowrap">{product.stock}</td>
                 <td className="px-6 py-4 whitespace-nowrap">{product.type}</td>
                 <td className="px-6 py-4 whitespace-nowrap">
@@ -93,6 +93,24 @@ const ProductsTable = ({
       </table>
     </div>
   );
+};
+ProductsTable.propTypes = {
+  products: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+      name: PropTypes.string,
+      description: PropTypes.string,
+      price: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+      stock: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+      type: PropTypes.string,
+      discount_type: PropTypes.string,
+      discount_value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    })
+  ),
+  loading: PropTypes.bool,
+  error: PropTypes.oneOfType([PropTypes.string, PropTypes.object]),
+  onEdit: PropTypes.func,
+  onDelete: PropTypes.func,
 };
 
 export default ProductsTable;

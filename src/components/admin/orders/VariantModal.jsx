@@ -108,7 +108,8 @@ export default function VariantModal({
           <div className="flex items-center justify-between mb-4">
             <span className="text-slate-700 font-medium">Total:</span>
             <span className="text-2xl font-bold text-custom-brown">
-              ${getModalTotal().toFixed(2)}
+              {product.currency_symbol}
+              {getModalTotal().toFixed(2)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
@@ -154,6 +155,7 @@ VariantModal.propTypes = {
     id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
     name: PropTypes.string,
     description: PropTypes.string,
+    currency_symbol: PropTypes.string,
     uploads: PropTypes.arrayOf(
       PropTypes.shape({
         id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
