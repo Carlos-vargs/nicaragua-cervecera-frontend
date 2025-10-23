@@ -282,19 +282,17 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
               <div className="flex justify-between items-center">
                 <span className="text-slate-600">Subtotal:</span>
                 <span className="font-semibold text-slate-800">
-                  {formattedData.subtotal_formatted || `$${formData.subtotal.toFixed(2)}`}
+                  {formattedData.subtotal_formatted}
                 </span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-600">IVA (15%):</span>
-                <span className="font-semibold text-slate-800">
-                  {formattedData.iva_formatted || `$${formData.iva.toFixed(2)}`}
-                </span>
+                <span className="font-semibold text-slate-800">{formattedData.iva_formatted}</span>
               </div>
               <div className="flex justify-between items-center pt-3 border-t-2 border-slate-300">
                 <span className="text-lg font-bold text-slate-800">Total:</span>
                 <span className="text-2xl font-bold text-custom-brown">
-                  {formattedData.total_formatted || `$${formData.total.toFixed(2)}`}
+                  {formattedData.total_formatted}
                 </span>
               </div>
             </div>
@@ -420,10 +418,12 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
           >
             <div className="receipt">
               <div className="header">
-                <h1 className="text-xl font-bold mb-2">MI RESTAURANTE</h1>
-                <p className="text-xs">Dirección del Restaurante</p>
-                <p className="text-xs">Tel: (505) 1234-5678</p>
-                <p className="text-xs mt-2">RUC: J0310000000000</p>
+                <h1 className="text-xl font-bold mb-2">NICARAGUA CERVECERA</h1>
+                <p className="text-xs">
+                  Masaya, calle el calvario, iglesia el calvario 100 mts al oeste, Masaya, Nicaragua
+                </p>
+                <p className="text-xs">Tel: (505) 8684-0497</p>
+                <p className="text-xs mt-2">RUC: 00000000000000</p>
               </div>
               {/* Detalle de productos en recibo */}
               <div className="section">
@@ -461,17 +461,17 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
               <div className="section">
                 <div className="row">
                   <span>Subtotal:</span>
-                  <span>${formData.subtotal.toFixed(2)}</span>
+                  <span>{formattedData.subtotal_formatted}</span>
                 </div>
                 <div className="row">
                   <span>IVA (15%):</span>
-                  <span>${formData.iva.toFixed(2)}</span>
+                  <span>{formattedData.iva_formatted}</span>
                 </div>
               </div>
               <div className="section">
                 <div className="row total-row">
                   <span>TOTAL:</span>
-                  <span>${formData.total.toFixed(2)}</span>
+                  <span>{formattedData.total_formatted}</span>
                 </div>
               </div>
               <div className="section">
@@ -521,8 +521,8 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
       {/* Footer */}
       <div className="border-t border-slate-200 px-6 py-4 bg-slate-50 flex items-center justify-between">
         <div className="text-sm text-slate-600">
-          <span className="font-medium">Total a cobrar:</span> ${formData.total.toFixed(2)}{' '}
-          {formData.currency}
+          <span className="font-medium">Total a cobrar: </span>
+          {formattedData.total_formatted}
         </div>
         <div className="flex gap-2">
           <button
