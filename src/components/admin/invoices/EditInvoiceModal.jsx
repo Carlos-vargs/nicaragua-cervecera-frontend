@@ -498,15 +498,17 @@ export default function EditInvoiceModal({ open = false, onClose, invoiceId, onS
                         {parseFloat(formData.amount_received).toFixed(2)}
                       </span>
                     </div>
-                    {parseFloat(formData.amount_received) >= formData.total && (
-                      <div className="row">
-                        <span>Cambio:</span>
-                        <span>
-                          {formData.currency === 'NIO' ? 'C$' : '$'}
-                          {calculateChange().toFixed(2)}
-                        </span>
-                      </div>
-                    )}
+
+                    <div className="row">
+                      <span>Cambio:</span>
+                      <span>
+                        C${' '}
+                        {calculateChange().toLocaleString('en-US', {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </span>
+                    </div>
                   </>
                 )}
               </div>
