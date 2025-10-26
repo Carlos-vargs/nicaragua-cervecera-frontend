@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import AuthService from '../services/auth';
-import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import ProductsManager from './admin/products/ProductsManager';
 import UsersManager from './admin/users/UsersManager';
@@ -34,12 +34,66 @@ const AdminDashboard = () => {
         <main className="flex-1 overflow-auto p-6">
           <Routes>
             <Route path="/" element={<AdminOverview />} />
-            <Route path="/products" element={<ProductsManager />} />
-            <Route path="/users" element={<UsersManager />} />
-            <Route path="/orders" element={<OrdersManager />} />
-            <Route path="/tables" element={<TablesManager />} />
-            <Route path="/invoices" element={<InvoicesManager />} />
-            <Route path="/images" element={<ImagesManager />} />
+            <Route
+              path="/products"
+              element={
+                AuthService.hasPermission('Ver Productos') ? (
+                  <ProductsManager />
+                ) : (
+                  <Navigate to="/401" replace />
+                )
+              }
+            />
+            <Route
+              path="/users"
+              element={
+                AuthService.hasPermission('Ver Usuarios') ? (
+                  <UsersManager />
+                ) : (
+                  <Navigate to="/401" replace />
+                )
+              }
+            />
+            <Route
+              path="/orders"
+              element={
+                AuthService.hasPermission('Ver Ordenes') ? (
+                  <OrdersManager />
+                ) : (
+                  <Navigate to="/401" replace />
+                )
+              }
+            />
+            <Route
+              path="/tables"
+              element={
+                AuthService.hasPermission('Ver Mesas') ? (
+                  <TablesManager />
+                ) : (
+                  <Navigate to="/401" replace />
+                )
+              }
+            />
+            <Route
+              path="/invoices"
+              element={
+                AuthService.hasPermission('Ver Facturas') ? (
+                  <InvoicesManager />
+                ) : (
+                  <Navigate to="/401" replace />
+                )
+              }
+            />
+            <Route
+              path="/images"
+              element={
+                AuthService.hasPermission('Ver Archivos') ? (
+                  <ImagesManager />
+                ) : (
+                  <Navigate to="/401" replace />
+                )
+              }
+            />
           </Routes>
         </main>
       </div>

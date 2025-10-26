@@ -2,6 +2,7 @@ import { Home, Package, Users, ShoppingCart, Table, FileText, LogOut } from 'luc
 import { useNavigate, useLocation } from 'react-router-dom';
 import AuthService from '../services/auth';
 import Avatar from './Avatar';
+import PropTypes from 'prop-types';
 
 const AdminSidebar = ({ onLogout }) => {
   const navigate = useNavigate();
@@ -9,13 +10,13 @@ const AdminSidebar = ({ onLogout }) => {
   const user = AuthService.getUser();
 
   const menuItems = [
-    { path: '/admin', label: 'Inicio', icon: Home },
-    { path: '/admin/users', label: 'Usuarios', icon: Users },
-    { path: '/admin/tables', label: 'Mesas', icon: Table },
-    { path: '/admin/products', label: 'Productos', icon: Package },
-    { path: '/admin/orders', label: 'Ordenes', icon: ShoppingCart },
-    { path: '/admin/invoices', label: 'Facturas', icon: FileText },
-    // { path: '/admin/images', label: 'Imágenes', icon: Image },
+    { path: '/admin', label: 'Inicio', icon: Home, permission: null },
+    { path: '/admin/users', label: 'Usuarios', icon: Users, permission: 'Ver Usuarios' },
+    { path: '/admin/tables', label: 'Mesas', icon: Table, permission: 'Ver Mesas' },
+    { path: '/admin/products', label: 'Productos', icon: Package, permission: 'Ver Productos' },
+    { path: '/admin/orders', label: 'Ordenes', icon: ShoppingCart, permission: 'Ver Ordenes' },
+    { path: '/admin/invoices', label: 'Facturas', icon: FileText, permission: 'Ver Facturas' },
+    // { path: '/admin/images', label: 'Imágenes', icon: Image, permission: 'Ver Archivos' },
   ];
 
   return (
@@ -36,27 +37,28 @@ const AdminSidebar = ({ onLogout }) => {
         </div>
 
         <nav className="flex-1 px-4 py-6 space-y-2">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.path;
-
-            return (
-              <button
-                key={item.path}
-                onClick={() => navigate(item.path)}
-                className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
-                  isActive
-                    ? 'bg-custom-gold text-custom-brown'
-                    : 'text-custom-gray hover:bg-gray-100 hover:text-custom-black'
-                }`}
-              >
-                <Icon
-                  className={`w-5 h-5 ${isActive ? 'text-custom-brown' : 'text-custom-gray'}`}
-                />
-                <span className="font-medium">{item.label}</span>
-              </button>
-            );
-          })}
+          {menuItems
+            .filter((item) => !item.permission || AuthService.hasPermission(item.permission))
+            .map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
+              return (
+                <button
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+                    isActive
+                      ? 'bg-custom-gold text-custom-brown'
+                      : 'text-custom-gray hover:bg-gray-100 hover:text-custom-black'
+                  }`}
+                >
+                  <Icon
+                    className={`w-5 h-5 ${isActive ? 'text-custom-brown' : 'text-custom-gray'}`}
+                  />
+                  <span className="font-medium">{item.label}</span>
+                </button>
+              );
+            })}
         </nav>
       </div>
 
@@ -71,6 +73,10 @@ const AdminSidebar = ({ onLogout }) => {
       </div>
     </aside>
   );
+};
+
+AdminSidebar.propTypes = {
+  onLogout: PropTypes.func.isRequired,
 };
 
 export default AdminSidebar;
