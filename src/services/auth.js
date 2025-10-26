@@ -44,6 +44,12 @@ const AuthService = {
     return Array.isArray(user?.roles) && user.roles.some((r) => r.name === 'Administrador');
   },
 
+  isWaiter: () => {
+    const user = AuthService.getUser();
+
+    return Array.isArray(user?.roles) && user.roles.some((r) => r.name === 'Mesero');
+  },
+
   // Verifica si el usuario tiene un permiso específico
   hasPermission: (permission) => {
     const user = AuthService.getUser();
