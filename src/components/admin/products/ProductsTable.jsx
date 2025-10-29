@@ -55,7 +55,14 @@ const ProductsTable = ({
           ) : (
             products.map((product) => (
               <tr key={product.id}>
-                <td className="px-6 py-4 whitespace-nowrap">{product.name}</td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <img
+                    src={product.uploads[0].url}
+                    alt={product.uploads[0].name}
+                    className="inline-block w-10 h-10 mr-2"
+                  />
+                  {product.name}
+                </td>
                 <td className="px-6 py-4 whitespace-nowrap">{product.description}</td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   {product.currency_symbol}
